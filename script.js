@@ -5,7 +5,7 @@ import { t } from './i18n.js';
 // ============================================================================
 
 const STORAGE_KEYS = {
-  settings: 'devflow_settings_v2',
+  settings: 'devflow_settings_v3',
   tasks: 'devflow_tasks_v2',
   activeTaskId: 'devflow_active_task_v2',
   stats: 'devflow_stats_v2',
@@ -15,24 +15,24 @@ const STORAGE_KEYS = {
 };
 
 const PRESETS = {
-  default: { focus: 25, shortBreak: 5, longBreak: 15, cyclesBeforeLongBreak: 4 },
-  intense: { focus: 30, shortBreak: 5, longBreak: 15, cyclesBeforeLongBreak: 4 },
+  default: { focus: 25, shortBreak: 5, longBreak: 15, cyclesBeforeLongBreak: 2 },
+  intense: { focus: 30, shortBreak: 5, longBreak: 15, cyclesBeforeLongBreak: 2 },
   long: { focus: 50, shortBreak: 10, longBreak: 20, cyclesBeforeLongBreak: 2 },
 };
 
 const DEFAULT_SETTINGS = {
   ...PRESETS.default,
-  autoStart: false,
+  autoStart: true,
   sounds: true,
   duckVolume: true,
 };
 
 const RADIO_STATIONS = [
   { id: 'lofi', name: 'Lo-Fi Beats', url: 'https://lofi.stream.laut.fm/lofi' },
-  { id: 'chill', name: 'Chill & Groove', url: 'https://ice2.somafm.com/groovesalad-128-mp3' },
+  { id: 'chill', name: 'Chill & Groove', url: 'https://chillout.stream.laut.fm/chillout' },
   { id: 'jazz', name: 'Jazz Instrumental', url: 'https://jazz.stream.laut.fm/jazz' },
-  { id: 'synth', name: 'Synthwave', url: 'https://ice2.somafm.com/vaporwaves-128-mp3' },
-  { id: 'ambient', name: 'Deep Ambient', url: 'https://ice2.somafm.com/dronezone-128-mp3' },
+  { id: 'synth', name: 'Synthwave', url: 'https://synthwave.stream.laut.fm/synthwave' },
+  { id: 'ambient', name: 'Deep Ambient', url: 'https://ambient.stream.laut.fm/ambient' },
 ];
 
 const RING_RADIUS = 118;
@@ -184,7 +184,7 @@ function loadSettings() {
       shortBreak: clampNumber(parsed.shortBreak, 1, 60, DEFAULT_SETTINGS.shortBreak),
       longBreak: clampNumber(parsed.longBreak, 1, 90, DEFAULT_SETTINGS.longBreak),
       cyclesBeforeLongBreak: clampNumber(parsed.cyclesBeforeLongBreak, 1, 8, DEFAULT_SETTINGS.cyclesBeforeLongBreak),
-      autoStart: Boolean(parsed.autoStart),
+      autoStart: parsed.autoStart !== false,
       sounds: parsed.sounds !== false,
       duckVolume: parsed.duckVolume !== false,
     };
@@ -590,9 +590,8 @@ function handleStageComplete() {
 
 function skipStage() {
   if (state.mode === 'focus') {
-    const nextIsLong =
-      (state.cycleProgress + 1) % state.settings.cyclesBeforeLongBreak === 0 &&
-      state.cycleProgress > 0;
+    state.cycleProgress += 1;
+    const nextIsLong = state.cycleProgress % state.settings.cyclesBeforeLongBreak === 0;
     setMode(nextIsLong ? 'longBreak' : 'shortBreak');
   } else {
     if (state.mode === 'longBreak') {
