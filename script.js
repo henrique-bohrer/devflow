@@ -1,1230 +1,1177 @@
-'use strict';
+import { t } from './i18n.js';
 
-// --- CONFIGURAÇÃO DO SUPABASE ---
-const SUPABASE_URL = 'https://xrbthqnegxbeerkjlcjx.supabase.co/';
-const SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InhyYnRocW5lZ3hiZWVya2psY2p4Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3NTQ0MTE3NjUsImV4cCI6MjA2OTk4Nzc2NX0.jkeBlZfc_JLTXjlXMKH6dH8imyoVUndL-q8nY4pcTOA';
+// ============================================================================
+// Constants & Defaults
+// ============================================================================
 
-const { createClient } = supabase;
-const _supabase = createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
-
-// --- SELEÇÃO DE ELEMENTOS DO DOM ---
-
-// Elementos do Pomodoro, Player, etc. (Mantidos)
-const timerDisplay = document.getElementById('timer-display');
-const startTimerBtn = document.getElementById('start-timer-btn');
-const pauseTimerBtn = document.getElementById('pause-timer-btn');
-const resetTimerBtn = document.getElementById('reset-timer-btn');
-const cyclesCountDisplay = document.getElementById('cycles-count-display');
-const currentModeDisplay = document.getElementById('current-mode-display');
-const modeButtons = document.querySelectorAll('.pomodoro-mode-btn');
-const presetDisplay = document.getElementById('preset-display');
-const prevPresetBtn = document.getElementById('prev-preset-btn');
-const nextPresetBtn = document.getElementById('next-preset-btn');
-const localAudioPlayer = document.getElementById('local-audio-player');
-const playerPlayPauseBtn = document.getElementById('player-play-pause-btn');
-const playPauseIconContainer = document.getElementById('play-pause-icon-container');
-const playerVolumeSlider = document.getElementById('player-volume-slider');
-const playerCurrentTrackName = document.getElementById('player-current-track-name');
-const volumeTooltip = document.getElementById('volume-tooltip');
-const volumeControlContainer = document.getElementById('volume-control-container');
-const toggleVolumeBtn = document.getElementById('toggle-volume-btn');
-const notificationSound = document.getElementById('notification-sound');
-const breakNotificationSound = document.getElementById('break-notification-sound');
-const warningSound = document.getElementById('warning-sound');
-const loader = document.getElementById('loader');
-const loaderParagraph = document.getElementById('loader-paragraph');
-
-// Elementos de Autenticação (Mantidos)
-const userSessionDisplay = document.getElementById('user-session-display');
-const authModal = document.getElementById('auth-modal');
-const closeAuthModalBtn = document.getElementById('close-auth-modal-btn');
-const loginView = document.getElementById('login-view');
-const registerView = document.getElementById('register-view');
-const loginForm = document.getElementById('login-form');
-const registerForm = document.getElementById('register-form');
-const showRegisterBtn = document.getElementById('show-register-btn');
-const showLoginBtn = document.getElementById('show-login-btn');
-
-// ✅ NOVOS E ATUALIZADOS ELEMENTOS DA AGENDA
-const toggleAgendaBtn = document.getElementById('toggle-agenda-btn');
-const agendaModal = document.getElementById('agenda-modal');
-const closeAgendaBtn = document.getElementById('close-agenda-btn');
-const upcomingEventsList = document.getElementById('upcoming-events-list');
-const addNewEventBtn = document.getElementById('add-new-event-btn');
-const agendaTitle = document.getElementById('agenda-title');
-const agendaInput = document.getElementById('agenda-input'); // Agora uma textarea
-const saveAgendaBtn = document.getElementById('save-agenda-btn'); // Botão para salvar edições diretas
-
-// ✅ NOVOS ELEMENTOS DO MODAL DE EDIÇÃO DE EVENTO
-let eventEditorModal, eventEditorForm, eventEditorTitle, eventIdInput, eventTitleInput, eventTasksInput, cancelEventEditorBtn, eventDateInput;
-
-const playerSearchBtn = document.getElementById('player-search-btn');
-const musicSearchModal = document.getElementById('music-search-modal');
-const closeMusicSearchBtn = document.getElementById('close-music-search-btn');
-const genreSearchInput = document.getElementById('genre-search-input');
-const searchGenreBtn = document.getElementById('search-genre-btn');
-const aiArtistsContainer = document.getElementById('ai-artists-container');
-const aiArtistsList = document.getElementById('ai-artists-list');
-const excludeArtistContainer = document.getElementById('exclude-artist-container');
-const excludeArtistInput = document.getElementById('exclude-artist-input');
-const confirmGenreContainer = document.getElementById('confirm-genre-container');
-const confirmGenreBtn = document.getElementById('confirm-genre-btn');
-
-// Outros Elementos (Mantidos)
-const pixDonationBtn = document.getElementById('pix-donation-btn');
-const pixModal = document.getElementById('pix-modal');
-const closePixModalBtn = document.getElementById('close-pix-modal-btn');
-const copyPixKeyBtn = document.getElementById('copy-pix-key-btn');
-const pixKey = document.getElementById('pix-key');
-const aiAssistantBtn = document.getElementById('ai-assistant-btn');
-const aiChatWindow = document.getElementById('ai-chat-window');
-const closeChatBtn = document.getElementById('close-chat-btn');
-// --- VARIÁVEIS DE ESTADO ---
-let timerInterval;
-let timeLeft;
-let currentCycleCount = 0;
-let isPaused = true;
-let currentMode = 'focus';
-let areSoundsUnlocked = false;
-let user = null;
-let eventsCache = []; // Cache para guardar os eventos carregados
-
-const pomodoroPresets = {
-    'default': { name: 'Padrão (4x25)', settings: { focusDuration: 25 * 60, shortBreakDuration: 5 * 60, longBreakDuration: 15 * 60, cyclesBeforeLongBreak: 4 } },
-    'intense': { name: 'Intenso (4x30)', settings: { focusDuration: 30 * 60, shortBreakDuration: 5 * 60, longBreakDuration: 15 * 60, cyclesBeforeLongBreak: 4 } },
-    'long': { name: 'Longo (2x50)', settings: { focusDuration: 50 * 60, shortBreakDuration: 10 * 60, longBreakDuration: 20 * 60, cyclesBeforeLongBreak: 2 } }
+const STORAGE_KEYS = {
+  settings: 'devflow_settings_v2',
+  tasks: 'devflow_tasks_v2',
+  activeTaskId: 'devflow_active_task_v2',
+  stats: 'devflow_stats_v2',
+  lang: 'devflow_lang_v2',
+  radioStation: 'devflow_radio_station_v2',
+  radioVolume: 'devflow_radio_volume_v2',
 };
-const presetKeys = Object.keys(pomodoroPresets);
-let currentPresetIndex = 0;
-let focusDuration, shortBreakDuration, longBreakDuration, cyclesBeforeLongBreak;
 
+const PRESETS = {
+  default: { focus: 25, shortBreak: 5, longBreak: 15, cyclesBeforeLongBreak: 4 },
+  intense: { focus: 30, shortBreak: 5, longBreak: 15, cyclesBeforeLongBreak: 4 },
+  long: { focus: 50, shortBreak: 10, longBreak: 20, cyclesBeforeLongBreak: 2 },
+};
 
-// --- LÓGICA DE AUTENTICAÇÃO --- (Mantida e integrada com a nova agenda)
-async function checkUser() {
-    const { data: { session } } = await _supabase.auth.getSession();
-    user = session?.user;
-    updateUIForUser();
-    if (user) {
-        await loadUpcomingEvents();
-    }
-    // Carrega o idioma salvo depois que a UI inicial e os eventos foram renderizados
-    const savedLang = localStorage.getItem('pomodoroLanguage') || 'pt';
-    setLanguage(savedLang);
+const DEFAULT_SETTINGS = {
+  ...PRESETS.default,
+  autoStart: false,
+  sounds: true,
+  duckVolume: true,
+};
+
+const RADIO_STATIONS = [
+  { id: 'lofi', name: 'Lo-Fi Beats', url: 'https://lofi.stream.laut.fm/lofi' },
+  { id: 'chill', name: 'Chill & Groove', url: 'https://ice2.somafm.com/groovesalad-128-mp3' },
+  { id: 'jazz', name: 'Jazz Instrumental', url: 'https://jazz.stream.laut.fm/jazz' },
+  { id: 'synth', name: 'Synthwave', url: 'https://ice2.somafm.com/vaporwaves-128-mp3' },
+  { id: 'ambient', name: 'Deep Ambient', url: 'https://ice2.somafm.com/dronezone-128-mp3' },
+];
+
+const RING_RADIUS = 118;
+const RING_CIRCUMFERENCE = 2 * Math.PI * RING_RADIUS;
+
+const ICONS = {
+  play: `<svg class="icon" viewBox="0 0 24 24" fill="currentColor"><polygon points="6 4 20 12 6 20 6 4" /></svg>`,
+  pause: `<svg class="icon" viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="4" width="4" height="16" rx="1" /><rect x="14" y="4" width="4" height="16" rx="1" /></svg>`,
+  radioPlay: `<svg class="icon icon-sm" viewBox="0 0 24 24" fill="currentColor"><polygon points="6 4 20 12 6 20 6 4" /></svg>`,
+  radioPause: `<svg class="icon icon-sm" viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="4" width="4" height="16" rx="1" /><rect x="14" y="4" width="4" height="16" rx="1" /></svg>`,
+  radioSpinner: `<svg class="icon icon-sm spin" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="M21 12a9 9 0 1 1-6.219-8.56" /></svg>`,
+  volHigh: `<polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5" /><path d="M15.54 8.46a5 5 0 0 1 0 7.07" /><path d="M19.07 4.93a10 10 0 0 1 0 14.14" />`,
+  volLow: `<polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5" /><path d="M15.54 8.46a5 5 0 0 1 0 7.07" />`,
+  volMute: `<polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5" /><line x1="23" y1="9" x2="17" y2="15" /><line x1="17" y1="9" x2="23" y2="15" />`,
+  check: `<svg class="icon icon-xs" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12" /></svg>`,
+  target: `<svg class="icon icon-xs" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9" /><circle cx="12" cy="12" r="4" /><circle cx="12" cy="12" r="1" fill="currentColor" /></svg>`,
+  trash: `<svg class="icon icon-xs" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6" /><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6" /><path d="M10 11v6" /><path d="M14 11v6" /><path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2" /></svg>`,
+};
+
+// ============================================================================
+// DOM References
+// ============================================================================
+
+const dom = {
+  body: document.body,
+  dailyCyclesValue: document.getElementById('daily-cycles-value'),
+  dailyMinutesValue: document.getElementById('daily-minutes-value'),
+  langToggleBtn: document.getElementById('lang-toggle-btn'),
+  langOptions: document.querySelectorAll('.lang-option'),
+  openSettingsBtn: document.getElementById('open-settings-btn'),
+
+  // Timer
+  modeTabs: document.querySelectorAll('.mode-tab'),
+  modeStatusLabel: document.getElementById('mode-status-label'),
+  timerDisplay: document.getElementById('timer-display'),
+  progressCircle: document.getElementById('timer-progress-circle'),
+  cycleDots: document.getElementById('cycle-dots'),
+  toggleTimerBtn: document.getElementById('toggle-timer-btn'),
+  toggleTimerIcon: document.getElementById('toggle-timer-icon'),
+  toggleTimerLabel: document.getElementById('toggle-timer-label'),
+  resetTimerBtn: document.getElementById('reset-timer-btn'),
+  skipTimerBtn: document.getElementById('skip-timer-btn'),
+
+  // Active Focus Task Banner
+  activeTaskBanner: document.getElementById('active-task-banner'),
+  activeTaskTitle: document.getElementById('active-task-title'),
+  completeActiveTaskBtn: document.getElementById('complete-active-task-btn'),
+
+  // Tasks
+  taskForm: document.getElementById('task-form'),
+  taskInput: document.getElementById('task-input'),
+  taskList: document.getElementById('task-list'),
+  tasksCounter: document.getElementById('tasks-counter'),
+  tasksEmpty: document.getElementById('tasks-empty'),
+  clearCompletedBtn: document.getElementById('clear-completed-btn'),
+
+  // Radio
+  radioAudio: document.getElementById('radio-audio'),
+  radioPlayBtn: document.getElementById('radio-play-btn'),
+  radioPlayIcon: document.getElementById('radio-play-icon'),
+  radioPrevBtn: document.getElementById('radio-prev-btn'),
+  radioNextBtn: document.getElementById('radio-next-btn'),
+  radioStationBtn: document.getElementById('radio-station-btn'),
+  radioStationName: document.getElementById('radio-station-name'),
+  radioStationMenu: document.getElementById('radio-station-menu'),
+  radioStatusDot: document.getElementById('radio-status-dot'),
+  radioStatusText: document.getElementById('radio-status-text'),
+  radioMuteBtn: document.getElementById('radio-mute-btn'),
+  radioVolumeIcon: document.getElementById('radio-volume-icon'),
+  radioVolumeSlider: document.getElementById('radio-volume-slider'),
+
+  // Settings Modal
+  settingsModal: document.getElementById('settings-modal'),
+  closeSettingsBtn: document.getElementById('close-settings-btn'),
+  settingsForm: document.getElementById('settings-form'),
+  presetChips: document.querySelectorAll('.preset-chip'),
+  settingFocus: document.getElementById('setting-focus'),
+  settingShortBreak: document.getElementById('setting-short-break'),
+  settingLongBreak: document.getElementById('setting-long-break'),
+  settingCycles: document.getElementById('setting-cycles'),
+  settingAutoStart: document.getElementById('setting-auto-start'),
+  settingSounds: document.getElementById('setting-sounds'),
+  settingDuckVolume: document.getElementById('setting-duck-volume'),
+  resetSettingsBtn: document.getElementById('reset-settings-btn'),
+
+  // Feedback & Sounds
+  toast: document.getElementById('toast'),
+  alarmSound: document.getElementById('alarm-sound'),
+  tickSound: document.getElementById('tick-sound'),
+};
+
+// ============================================================================
+// Application State
+// ============================================================================
+
+const state = {
+  lang: loadLang(),
+  settings: loadSettings(),
+  mode: 'focus', // 'focus' | 'shortBreak' | 'longBreak'
+  isRunning: false,
+  hasStarted: false,
+  totalSeconds: 25 * 60,
+  remainingSeconds: 25 * 60,
+  endTimestamp: null,
+  intervalId: null,
+  warningPlayed: false,
+  soundsUnlocked: false,
+  cycleProgress: 0, // completed focus blocks within current set
+  stats: loadTodayStats(),
+  tasks: loadTasks(),
+  activeTaskId: localStorage.getItem(STORAGE_KEYS.activeTaskId) || null,
+
+  // Radio state
+  stationId: loadStationId(),
+  userVolume: loadVolume(),
+  isMuted: false,
+  radioStatus: 'ready', // 'ready' | 'loading' | 'playing' | 'paused' | 'error'
+  volumeFadeFrame: null,
+
+  // Toast
+  toastTimeout: null,
+};
+
+// ============================================================================
+// Storage Helpers
+// ============================================================================
+
+function getTodayKey() {
+  const now = new Date();
+  const y = now.getFullYear();
+  const m = String(now.getMonth() + 1).padStart(2, '0');
+  const d = String(now.getDate()).padStart(2, '0');
+  return `${y}-${m}-${d}`;
 }
 
-function updateUIForUser() {
-    const profileDropdown = document.getElementById('profile-dropdown');
-    let dropdownContent = '';
-
-    if (user) {
-        dropdownContent += `
-            <div class="p-2 text-white" data-i18n-key="greeting" data-i18n-params='{"name": "${user.email.split('@')[0]}"}'>Olá, ${user.email.split('@')[0]}</div>
-            <button id="logout-btn" class="w-full text-left p-2 hover:bg-slate-600 rounded-lg" data-i18n-key="logout">Sair</button>
-        `;
-    } else {
-        dropdownContent += `
-            <button id="login-btn-main" class="w-full text-left p-2 hover:bg-slate-600 rounded-lg" data-i18n-key="login_register">
-                Fazer Login / Cadastrar
-            </button>
-        `;
-    }
-
-    dropdownContent += `
-        <button id="ranking-btn" class="w-full text-left p-2 hover:bg-slate-600 rounded-lg mt-2 border-t border-slate-600" data-i18n-key="ranking">Ranking</button>
-        <button id="lang-switcher-btn" class="w-full text-left p-2 hover:bg-slate-600 rounded-lg mt-2 border-t border-slate-600">
-            ${currentLanguage === 'pt' ? 'Switch to English' : 'Mudar para Português'}
-        </button>
-    `;
-
-    profileDropdown.innerHTML = dropdownContent;
-
-    if (user) {
-        document.getElementById('logout-btn')?.addEventListener('click', handleLogout);
-    } else {
-        document.getElementById('login-btn-main')?.addEventListener('click', () => authModal.classList.add('is-open'));
-    }
-
-    // Re-attach event listener for language switcher
-    document.getElementById('lang-switcher-btn')?.addEventListener('click', () => {
-        const newLang = currentLanguage === 'pt' ? 'en' : 'pt';
-        setLanguage(newLang);
-    });
-
-    // Ranking Modal
-    const rankingModal = document.getElementById('ranking-modal');
-    const closeRankingBtn = document.getElementById('close-ranking-btn');
-
-    document.getElementById('ranking-btn')?.addEventListener('click', () => {
-        rankingModal.classList.remove('hidden');
-        rankingModal.classList.add('flex');
-        fetchAndDisplayRanking();
-    });
-
-    closeRankingBtn?.addEventListener('click', () => {
-        rankingModal.classList.add('hidden');
-        rankingModal.classList.remove('flex');
-    });
+function loadLang() {
+  const saved = localStorage.getItem(STORAGE_KEYS.lang);
+  if (saved === 'pt' || saved === 'en') return saved;
+  return navigator.language?.toLowerCase().startsWith('pt') ? 'pt' : 'en';
 }
 
-async function handleLogin(e) {
-    e.preventDefault();
-    const email = document.getElementById('login-email').value;
-    const password = document.getElementById('login-password').value;
-    const { data, error } = await _supabase.auth.signInWithPassword({ email, password });
-    if (error) return alert(error.message);
-    user = data.user;
-    updateUIForUser();
-    await loadUpcomingEvents();
-    authModal.classList.remove('is-open');
-}
-
-async function handleRegister(e) {
-    e.preventDefault();
-    const email = document.getElementById('register-email').value;
-    const password = document.getElementById('register-password').value;
-    const passwordConfirm = document.getElementById('register-password-confirm').value;
-    if (password !== passwordConfirm) return alert('As senhas não correspondem.');
-
-    const { error } = await _supabase.auth.signUp({ email, password });
-    if (error) return alert(error.message);
-
-    alert('Registro bem-sucedido! Verifique seu e-mail para confirmar.');
-    showLoginView();
-}
-
-async function handleLogout() {
-    await _supabase.auth.signOut();
-    user = null;
-    eventsCache = [];
-    updateUIForUser();
-    renderUpcomingEvents();
-    resetAgendaDetails();
-}
-
-function showLoginView() {
-    if (loginView && registerView) {
-        loginView.classList.remove('hidden');
-        registerView.classList.add('hidden');
-    }
-}
-
-function showRegisterView() {
-    if (loginView && registerView) {
-        loginView.classList.add('hidden');
-        registerView.classList.remove('hidden');
-    }
-}
-
-// =================================================================
-// --- ✅ NOVA LÓGICA DA AGENDA DE EVENTOS (SUBSTITUI A ANTIGA) ---
-// =================================================================
-
-/**
- * Carrega os eventos futuros do Supabase e os armazena no cache.
- */
-async function loadUpcomingEvents() {
-    if (!user) return;
-    const today = new Date().toISOString().slice(0, 10);
-
-    try {
-        const { data, error } = await _supabase
-            .from('events') // ATENÇÃO: Nome da sua tabela no Supabase.
-            .select('id, title, date, content')
-            .eq('user_id', user.id)
-            .gte('date', today)
-            .order('date', { ascending: true });
-
-        if (error) throw error;
-        eventsCache = data;
-        renderUpcomingEvents();
-    } catch (error) {
-        console.error("Erro ao carregar eventos:", error);
-        upcomingEventsList.innerHTML = '<p class="text-red-500">Não foi possível carregar os eventos.</p>';
-    }
-}
-
-async function updateUserProfile(focusedSeconds) {
-    if (!user) return;
-
-    try {
-        // 1. Pega o perfil atual
-        const { data: profile, error: profileError } = await _supabase
-            .from('profiles')
-            .select('completed_cycles, total_focus_seconds')
-            .eq('id', user.id)
-            .single();
-
-        if (profileError) {
-            // Se o perfil não existir, pode ser um usuário antigo. Podemos criar um aqui.
-            if (profileError.code === 'PGRST116') {
-                 await _supabase.from('profiles').insert([{
-                    id: user.id,
-                    username: user.email.split('@')[0],
-                    completed_cycles: 1,
-                    total_focus_seconds: focusedSeconds
-                }]);
-            } else {
-                throw profileError;
-            }
-        } else {
-            // 2. Atualiza o perfil
-            const updatedCycles = (profile.completed_cycles || 0) + 1;
-            const updatedSeconds = (profile.total_focus_seconds || 0) + focusedSeconds;
-
-            const { error: updateError } = await _supabase
-                .from('profiles')
-                .update({
-                    completed_cycles: updatedCycles,
-                    total_focus_seconds: updatedSeconds
-                })
-                .eq('id', user.id);
-
-            if (updateError) throw updateError;
-        }
-    } catch (err) {
-        console.error("Erro ao atualizar o perfil:", err);
-    }
-}
-
-/**
- * Renderiza os eventos do cache na lista da interface.
- */
-function renderUpcomingEvents() {
-    upcomingEventsList.innerHTML = '';
-    if (eventsCache.length === 0) {
-        upcomingEventsList.innerHTML = `<p class="text-gray-400 text-center mt-4" data-i18n-key="no_upcoming_events">${translations[currentLanguage]['no_upcoming_events']}</p>`;
-        resetAgendaDetails();
-        return;
-    }
-
-    eventsCache.forEach(event => {
-        const countdown = getCountdownText(event.date);
-        const eventEl = document.createElement('div');
-        eventEl.className = 'event-item p-3 rounded-lg cursor-pointer transition-all duration-200 bg-slate-700 hover:bg-slate-600';
-        eventEl.dataset.eventId = event.id;
-
-        const editTitle = translations[currentLanguage]['edit_event'] || 'Editar evento';
-        const deleteTitle = translations[currentLanguage]['delete'] || 'Excluir evento';
-
-        eventEl.innerHTML = `
-            <div class="flex justify-between items-center">
-                <span class="font-bold text-slate-100 truncate">${event.title}</span>
-                <div class="flex items-center">
-                    <button title="${editTitle}" data-edit-id="${event.id}" class="edit-event-btn text-gray-400 hover:text-indigo-600 w-8 h-8 rounded-full flex items-center justify-center">
-                        <i class="fa-solid fa-pencil"></i>
-                    </button>
-                    <button title="${deleteTitle}" data-delete-id="${event.id}" class="delete-event-btn text-gray-400 hover:text-red-500 w-8 h-8 rounded-full flex items-center justify-center">
-                        <i class="fa-solid fa-trash-can"></i>
-                    </button>
-                </div>
-            </div>
-            <p class="text-sm text-slate-400 font-semibold">${countdown}</p>`;
-
-        upcomingEventsList.appendChild(eventEl);
-
-        eventEl.addEventListener('click', (e) => {
-            if (!e.target.closest('.edit-event-btn') && !e.target.closest('.delete-event-btn')) {
-                displayEventDetails(event.id);
-            }
-        });
-        eventEl.querySelector('.edit-event-btn').addEventListener('click', () => openEventEditor(event.id));
-        eventEl.querySelector('.delete-event-btn').addEventListener('click', () => handleDeleteEvent(event.id));
-    });
-}
-
-/**
- * Mostra os detalhes de um evento no painel direito.
- */
-function displayEventDetails(eventId) {
-    const event = eventsCache.find(e => e.id == eventId);
-    if (!event) return;
-
-    // Explicitly add/remove class for highlighting
-    document.querySelectorAll('.event-item').forEach(el => {
-        if (el.dataset.eventId == eventId) {
-            el.classList.add('bg-indigo-600');
-        } else {
-            el.classList.remove('bg-indigo-600');
-        }
-    });
-
-    agendaTitle.textContent = event.title;
-    agendaInput.value = event.content || '';
-    agendaInput.dataset.currentEventId = event.id;
-
-    saveAgendaBtn.classList.add('hidden');
-}
-
-/**
- * Limpa o painel de detalhes da agenda.
- */
-function resetAgendaDetails() {
-    agendaTitle.textContent = 'Selecione um evento';
-    agendaInput.value = '';
-    agendaInput.placeholder = 'As tarefas do evento selecionado aparecerão aqui.';
-    delete agendaInput.dataset.currentEventId;
-    saveAgendaBtn.classList.add('hidden'); // Esconde o botão ao resetar
-    document.querySelectorAll('.event-item').forEach(el => el.classList.remove('bg-indigo-600'));
-}
-
-/**
- * Salva as alterações feitas diretamente na área de texto da agenda.
- */
-async function handleDirectSave() {
-    const eventId = agendaInput.dataset.currentEventId;
-    if (!eventId) return;
-
-    const newContent = agendaInput.value;
-    saveAgendaBtn.disabled = true;
-    saveAgendaBtn.textContent = 'Salvando...';
-
-    try {
-        const { error } = await _supabase
-            .from('events')
-            .update({ content: newContent })
-            .eq('id', eventId);
-
-        if (error) throw error;
-
-        // Atualiza o cache local para refletir a mudança
-        const eventInCache = eventsCache.find(e => e.id == eventId);
-        if (eventInCache) {
-            eventInCache.content = newContent;
-        }
-
-        saveAgendaBtn.classList.add('hidden'); // Esconde o botão após salvar
-
-    } catch (err) {
-        console.error("Erro ao salvar anotações:", err);
-        alert("Não foi possível salvar as alterações.");
-    } finally {
-        saveAgendaBtn.disabled = false;
-        saveAgendaBtn.textContent = 'Salvar';
-    }
-}
-
-async function handleDeleteEvent(eventId) {
-    if (!eventId) return;
-
-    const eventToDelete = eventsCache.find(e => e.id == eventId);
-    if (!eventToDelete) return;
-
-    const confirmation = confirm(`Tem certeza que deseja excluir o evento "${eventToDelete.title}"?\nEsta ação não pode ser desfeita.`);
-
-    if (confirmation) {
-        try {
-            const { error } = await _supabase
-                .from('events')
-                .delete()
-                .eq('id', eventId);
-
-            if (error) throw error;
-
-            // Remove from cache
-            eventsCache = eventsCache.filter(e => e.id != eventId);
-
-            // Check if the deleted event was the one being displayed
-            if (agendaInput.dataset.currentEventId == eventId) {
-                resetAgendaDetails();
-            }
-
-            // Re-render the list
-            renderUpcomingEvents();
-
-        } catch (err) {
-            console.error("Erro ao excluir evento:", err);
-            alert("Não foi possível excluir o evento.");
-        }
-    }
-}
-
-async function fetchAndDisplayRanking() {
-    try {
-        const { data, error } = await _supabase
-            .from('profiles')
-            .select('username, completed_cycles, total_focus_seconds')
-            .order('completed_cycles', { ascending: false })
-            .limit(10); // Pega o Top 10
-
-        if (error) throw error;
-
-        const rankingList = document.getElementById('ranking-list');
-        rankingList.innerHTML = ''; // Limpa a lista
-
-        if (data.length === 0) {
-            rankingList.innerHTML = `<p class="text-center text-gray-400" data-i18n-key="no_ranking_data">Nenhum dado de ranking ainda.</p>`;
-            return;
-        }
-
-        data.forEach((profile, index) => {
-            const hours = (profile.total_focus_seconds / 3600).toFixed(1);
-            const rank = index + 1;
-            const rankEl = document.createElement('div');
-            rankEl.className = 'flex items-center justify-between p-3 rounded-lg bg-slate-700';
-            rankEl.innerHTML = `
-                <div class="flex items-center gap-4">
-                    <span class="font-bold text-lg w-8 text-center">${rank}</span>
-                    <span class="font-semibold">${profile.username || 'Anônimo'}</span>
-                </div>
-                <div class="text-right">
-                    <p class="font-bold text-indigo-400">${profile.completed_cycles} <span data-i18n-key="cycles">ciclos</span></p>
-                    <p class="text-sm text-slate-400">${hours} <span data-i18n-key="hours">horas</span></p>
-                </div>
-            `;
-            rankingList.appendChild(rankEl);
-        });
-    } catch (err) {
-        console.error("Erro ao buscar o ranking:", err);
-        const rankingList = document.getElementById('ranking-list');
-        rankingList.innerHTML = `<p class="text-center text-red-500" data-i18n-key="ranking_error">Não foi possível carregar o ranking.</p>`;
-    }
-}
-
-/**
- * Calcula o texto da contagem regressiva para uma data.
- */
-function getCountdownText(dateString) {
-    const eventDate = new Date(dateString + 'T00:00:00');
-    const today = new Date();
-    today.setHours(0, 0, 0, 0);
-
-    const diffTime = eventDate - today;
-    const diffDays = Math.ceil(diffTime / (1000 * 60 * 60 * 24));
-
-    if (diffDays < 0) return translations[currentLanguage]['countdown_past'] || "Evento passado";
-    if (diffDays === 0) return translations[currentLanguage]['countdown_today'] || "É hoje!";
-    if (diffDays === 1) return translations[currentLanguage]['countdown_tomorrow'] || "É amanhã!";
-
-    const key = 'countdown_days';
-    const text = translations[currentLanguage][key] || `Faltam {days} dias`;
-    return text.replace('{days}', diffDays);
-}
-
-/**
- * Abre o modal de edição para um novo evento ou um existente.
- */
-function openEventEditor(eventId = null) {
-    if (!eventEditorForm) return; // Adiciona uma guarda para segurança
-    eventEditorForm.reset();
-
-    if (eventId) {
-        const event = eventsCache.find(e => e.id == eventId);
-        if (!event) return;
-        eventEditorTitle.textContent = "Editar Evento";
-        eventIdInput.value = event.id;
-        eventTitleInput.value = event.title;
-        eventTasksInput.value = event.content || '';
-        eventDateInput.value = event.date;
-    } else {
-        eventEditorTitle.textContent = "Adicionar Novo Evento";
-        eventIdInput.value = '';
-        eventTitleInput.value = '';
-        eventTasksInput.value = '';
-        eventDateInput.value = new Date().toISOString().slice(0, 10);
-    }
-
-    eventEditorModal.classList.remove('hidden');
-    eventEditorModal.classList.add('flex');
-}
-
-/**
- * Fecha o modal de edição de eventos.
- */
-function closeEventEditor() {
-    eventEditorModal.classList.add('hidden');
-    eventEditorModal.classList.remove('flex');
-}
-
-/**
- * Lida com o envio do formulário de evento.
- */
-async function handleEventSubmit(e) {
-    e.preventDefault();
-    if (!user) return alert("Você precisa estar logado para salvar um evento.");
-
-    const selectedDate = eventDateInput.value;
-    if (!selectedDate) {
-        alert("Por favor, selecione uma data para o evento.");
-        return;
-    }
-
-    const eventData = {
-        user_id: user.id,
-        title: eventTitleInput.value,
-        content: eventTasksInput.value,
-        date: selectedDate,
+function loadSettings() {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEYS.settings);
+    if (!raw) return { ...DEFAULT_SETTINGS };
+    const parsed = JSON.parse(raw);
+    return {
+      focus: clampNumber(parsed.focus, 1, 120, DEFAULT_SETTINGS.focus),
+      shortBreak: clampNumber(parsed.shortBreak, 1, 60, DEFAULT_SETTINGS.shortBreak),
+      longBreak: clampNumber(parsed.longBreak, 1, 90, DEFAULT_SETTINGS.longBreak),
+      cyclesBeforeLongBreak: clampNumber(parsed.cyclesBeforeLongBreak, 1, 8, DEFAULT_SETTINGS.cyclesBeforeLongBreak),
+      autoStart: Boolean(parsed.autoStart),
+      sounds: parsed.sounds !== false,
+      duckVolume: parsed.duckVolume !== false,
     };
-    const eventId = eventIdInput.value;
+  } catch {
+    return { ...DEFAULT_SETTINGS };
+  }
+}
 
+function saveSettings() {
+  localStorage.setItem(STORAGE_KEYS.settings, JSON.stringify(state.settings));
+}
+
+function loadTodayStats() {
+  const today = getTodayKey();
+  try {
+    const raw = localStorage.getItem(STORAGE_KEYS.stats);
+    if (raw) {
+      const parsed = JSON.parse(raw);
+      if (parsed.date === today) {
+        return { date: today, cycles: parsed.cycles || 0, focusMinutes: parsed.focusMinutes || 0 };
+      }
+    }
+  } catch {
+    // ignore corrupted storage
+  }
+  return { date: today, cycles: 0, focusMinutes: 0 };
+}
+
+function saveTodayStats() {
+  const today = getTodayKey();
+  if (state.stats.date !== today) {
+    state.stats = { date: today, cycles: 0, focusMinutes: 0 };
+  }
+  localStorage.setItem(STORAGE_KEYS.stats, JSON.stringify(state.stats));
+}
+
+function loadTasks() {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEYS.tasks);
+    if (!raw) return [];
+    const parsed = JSON.parse(raw);
+    return Array.isArray(parsed) ? parsed : [];
+  } catch {
+    return [];
+  }
+}
+
+function saveTasks() {
+  localStorage.setItem(STORAGE_KEYS.tasks, JSON.stringify(state.tasks));
+  if (state.activeTaskId) {
+    localStorage.setItem(STORAGE_KEYS.activeTaskId, state.activeTaskId);
+  } else {
+    localStorage.removeItem(STORAGE_KEYS.activeTaskId);
+  }
+}
+
+function loadStationId() {
+  const saved = localStorage.getItem(STORAGE_KEYS.radioStation);
+  return RADIO_STATIONS.some((s) => s.id === saved) ? saved : RADIO_STATIONS[0].id;
+}
+
+function loadVolume() {
+  const stored = localStorage.getItem(STORAGE_KEYS.radioVolume);
+  if (stored === null) return 0.5;
+  const raw = Number(stored);
+  if (Number.isFinite(raw) && raw >= 0 && raw <= 1) return raw;
+  return 0.5;
+}
+
+function clampNumber(value, min, max, fallback) {
+  const n = Number(value);
+  if (!Number.isFinite(n)) return fallback;
+  return Math.max(min, Math.min(max, Math.round(n)));
+}
+
+// ============================================================================
+// Toast & Notifications
+// ============================================================================
+
+function showToast(message) {
+  if (state.toastTimeout) clearTimeout(state.toastTimeout);
+  dom.toast.textContent = message;
+  dom.toast.hidden = false;
+  state.toastTimeout = setTimeout(() => {
+    dom.toast.hidden = true;
+  }, 2400);
+}
+
+function maybeRequestNotifications() {
+  if ('Notification' in window && Notification.permission === 'default') {
+    Notification.requestPermission().catch(() => {});
+  }
+}
+
+function sendDesktopNotification(title, body) {
+  if ('Notification' in window && Notification.permission === 'granted') {
     try {
-        const { error } = eventId
-            ? await _supabase.from('events').update(eventData).eq('id', eventId)
-            : await _supabase.from('events').insert([eventData]);
-        if (error) throw error;
-        closeEventEditor();
-        await loadUpcomingEvents();
-    } catch (err) {
-        console.error("Erro ao salvar evento:", err);
-        alert("Não foi possível salvar o evento.");
+      new Notification(title, { body, icon: 'icone.png' });
+    } catch {
+      // ignore on platforms blocking Notification constructor
     }
+  }
 }
 
-// --- LÓGICA DE INTERNACIONALIZAÇÃO (I18N) ---
-let currentLanguage = 'pt';
-
-function setLanguage(lang) {
-    console.log(`[i18n] Setting language to: ${lang}`);
-    currentLanguage = lang;
-    localStorage.setItem('pomodoroLanguage', lang);
-    const langBtn = document.getElementById('lang-switcher-btn');
-    if (langBtn) {
-        langBtn.textContent = lang === 'pt' ? 'EN' : 'PT';
-    }
-
-    const elements = document.querySelectorAll('[data-i18n-key]');
-    console.log(`[i18n] Found ${elements.length} elements to translate.`);
-
-    elements.forEach(el => {
-        const key = el.getAttribute('data-i18n-key');
-        let text = translations[lang][key] || `%%${key}%%`; // Add markers for missing keys
-
-        if (el.hasAttribute('data-i18n-params')) {
-            try {
-                const params = JSON.parse(el.getAttribute('data-i18n-params'));
-                Object.keys(params).forEach(p => {
-                    text = text.replace(`{${p}}`, params[p]);
-                });
-            } catch (e) {
-                console.error(`[i18n] Failed to parse params for key: ${key}`, e);
-            }
-        }
-
-        console.log(`[i18n] Translating key '${key}' to '${text}'`);
-
-        if (el.tagName === 'INPUT' || el.tagName === 'TEXTAREA') {
-            if (el.placeholder) {
-                el.placeholder = text;
-            }
-        } else {
-            if (el.id !== 'cycles-count-display') { // Não sobrescrever o número
-                el.textContent = text;
-            }
-        }
+function unlockAlertSounds() {
+  if (state.soundsUnlocked) return;
+  state.soundsUnlocked = true;
+  [dom.alarmSound, dom.tickSound].forEach((audio) => {
+    audio.muted = true;
+    audio.play().then(() => {
+      audio.pause();
+      audio.currentTime = 0;
+      audio.muted = false;
+    }).catch(() => {
+      audio.muted = false;
     });
+  });
+}
 
-    // Handle the special case of the cycle counter
-    const cyclesCompletedTextElement = document.querySelector('[data-i18n-id="cycles-completed-text"] [data-i18n-key="cycles_completed"]');
-    if (cyclesCompletedTextElement) {
-        cyclesCompletedTextElement.textContent = translations[lang]['cycles_completed'] || 'Ciclos Completos:';
+function playAlertSound(audioEl) {
+  if (!state.settings.sounds || !audioEl) return;
+  audioEl.currentTime = 0;
+  audioEl.play().catch(() => {});
+}
+
+// ============================================================================
+// Internationalization (PT / EN)
+// ============================================================================
+
+function applyTranslations() {
+  const lang = state.lang;
+  document.documentElement.lang = lang === 'pt' ? 'pt-BR' : 'en';
+
+  document.querySelectorAll('[data-i18n]').forEach((el) => {
+    el.textContent = t(lang, el.dataset.i18n);
+  });
+
+  document.querySelectorAll('[data-i18n-placeholder]').forEach((el) => {
+    el.placeholder = t(lang, el.dataset.i18nPlaceholder);
+  });
+
+  document.querySelectorAll('[data-i18n-title]').forEach((el) => {
+    el.title = t(lang, el.dataset.i18nTitle);
+  });
+
+  document.querySelectorAll('[data-i18n-aria]').forEach((el) => {
+    el.setAttribute('aria-label', t(lang, el.dataset.i18nAria));
+  });
+
+  dom.langOptions.forEach((opt) => {
+    opt.classList.toggle('is-active', opt.dataset.lang === lang);
+  });
+
+  updateModeUI();
+  updateTimerButtonUI();
+  updateRadioStatusUI();
+  updateVolumeIconUI();
+  renderTasks();
+  updateDocumentTitle();
+}
+
+function toggleLanguage() {
+  state.lang = state.lang === 'pt' ? 'en' : 'pt';
+  localStorage.setItem(STORAGE_KEYS.lang, state.lang);
+  applyTranslations();
+}
+
+// ============================================================================
+// Timer Engine (Timestamp-accurate, zero tab drift)
+// ============================================================================
+
+function getModeDurationSeconds(mode) {
+  const minutes = {
+    focus: state.settings.focus,
+    shortBreak: state.settings.shortBreak,
+    longBreak: state.settings.longBreak,
+  }[mode];
+  return (minutes || 25) * 60;
+}
+
+function formatClock(seconds) {
+  const safe = Math.max(0, Math.ceil(seconds));
+  const mins = Math.floor(safe / 60);
+  const secs = safe % 60;
+  return `${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
+}
+
+function formatDurationMinutes(totalMinutes) {
+  if (totalMinutes < 60) return `${totalMinutes}m`;
+  const h = Math.floor(totalMinutes / 60);
+  const m = totalMinutes % 60;
+  return m === 0 ? `${h}h` : `${h}h ${m}m`;
+}
+
+function updateDocumentTitle() {
+  const clock = formatClock(state.remainingSeconds);
+  const modeKey = {
+    focus: 'mode_focus',
+    shortBreak: 'mode_short_break',
+    longBreak: 'mode_long_break',
+  }[state.mode];
+  document.title = `${clock} · ${t(state.lang, modeKey)} — DevFlow`;
+}
+
+function updateProgressRing() {
+  const ratio = state.totalSeconds > 0 ? state.remainingSeconds / state.totalSeconds : 1;
+  const clamped = Math.max(0, Math.min(1, ratio));
+  const offset = RING_CIRCUMFERENCE * (1 - clamped);
+  dom.progressCircle.style.strokeDashoffset = String(offset);
+}
+
+function renderCycleDots() {
+  const total = state.settings.cyclesBeforeLongBreak;
+  const filled = state.cycleProgress % total;
+  const isAtFullSet = state.mode === 'longBreak' && state.cycleProgress > 0 && filled === 0;
+
+  dom.cycleDots.innerHTML = '';
+  for (let i = 0; i < total; i += 1) {
+    const dot = document.createElement('span');
+    dot.className = 'cycle-dot';
+    if (isAtFullSet || i < filled) {
+      dot.classList.add('is-filled');
+    } else if (state.mode === 'focus' && i === filled) {
+      dot.classList.add('is-current');
     }
-
-    // Since some dynamic elements might be re-rendered, let's re-translate them specifically
-    updateModeDisplay();
-    updatePresetDisplay();
-    renderUpcomingEvents(); // This will now use the correct language
+    dom.cycleDots.appendChild(dot);
+  }
 }
 
-
-// --- LÓGICA DO POMODORO, PLAYER, IA, ETC. (CÓDIGO ORIGINAL MANTIDO) ---
-
-// ... (todo o seu código de updatePresetDisplay, startTimer, callGeminiAPI, etc., vai aqui, exatamente como era antes)
-
-function updatePresetDisplay(isInitial = false, direction = 0) {
-    const currentPresetKey = presetKeys[currentPresetIndex];
-    const presetNameKey = `preset_${currentPresetKey}`;
-    const presetName = translations[currentLanguage][presetNameKey] || pomodoroPresets[currentPresetKey].name;
-
-    if (isInitial) {
-        presetDisplay.textContent = presetName;
-        applyPreset(currentPresetKey);
-        return;
-    }
-
-    const outClass = direction === 1 ? 'slide-out-to-left' : 'slide-out-to-right';
-    const inClass = direction === 1 ? 'slide-in-from-right' : 'slide-in-from-left';
-    presetDisplay.classList.add(outClass);
-    presetDisplay.addEventListener('animationend', () => {
-        presetDisplay.classList.remove(outClass);
-        presetDisplay.textContent = presetName;
-        presetDisplay.classList.add(inClass);
-        applyPreset(currentPresetKey);
-        presetDisplay.addEventListener('animationend', () => presetDisplay.classList.remove(inClass), { once: true });
-    }, { once: true });
+function renderDailyStats() {
+  const today = getTodayKey();
+  if (state.stats.date !== today) {
+    state.stats = { date: today, cycles: 0, focusMinutes: 0 };
+    saveTodayStats();
+  }
+  dom.dailyCyclesValue.textContent = String(state.stats.cycles);
+  dom.dailyMinutesValue.textContent = formatDurationMinutes(state.stats.focusMinutes);
 }
 
-function navigatePresets(direction) {
-    if (!isPaused) return;
-    currentPresetIndex = (currentPresetIndex + direction + presetKeys.length) % presetKeys.length;
-    updatePresetDisplay(false, direction);
+function updateModeUI() {
+  dom.body.dataset.mode = state.mode;
+  dom.modeTabs.forEach((tab) => {
+    const active = tab.dataset.mode === state.mode;
+    tab.classList.toggle('is-active', active);
+    tab.setAttribute('aria-selected', String(active));
+  });
+
+  const statusKey = {
+    focus: 'status_focus',
+    shortBreak: 'status_short_break',
+    longBreak: 'status_long_break',
+  }[state.mode];
+  dom.modeStatusLabel.textContent = t(state.lang, statusKey);
+  renderCycleDots();
 }
 
-const musicStations = {
-    'lofi': { name: 'Rádio Lo-Fi', url: 'https://lofi.stream.laut.fm/lofi' },
-    'trap': { name: 'Rádio Trap', url: 'https://trap.stream.laut.fm/trap' },
-    'rap': { name: 'Rádio Rap', url: 'https://rap.stream.laut.fm/rap' },
-    'hoodtrap': { name: 'Hoodtrap', url: 'https://stream.zeno.fm/e0cbypaxvchvv' },
-    'gaucha': { name: 'Rádio Gaúcha', url: 'https://cast4.audiostream.com.br:2655/mp3' },
-    'radiohead': { name: 'Radiohead', url: 'https://streaming.exclusive.radio/er/radiohead/icecast.audio' },
-};
-
-function getCurrentStation() {
-    return localStorage.getItem('pomodoroMusicStation') || 'lofi';
-}
-
-function setupRadioPlayer() {
-    const musicCategorySelect = document.getElementById('music-category-select');
-
-    // Clear existing options
-    musicCategorySelect.innerHTML = '';
-
-    // Populate options from musicStations object
-    for (const key in musicStations) {
-        const option = document.createElement('option');
-        option.value = key;
-        option.textContent = musicStations[key].name;
-        musicCategorySelect.appendChild(option);
-    }
-
-    let currentStationKey = getCurrentStation();
-    let station = musicStations[currentStationKey];
-
-    // If the station was custom and the page reloaded, it won't exist in the list anymore
-    if (!station) {
-        currentStationKey = 'lofi';
-        station = musicStations['lofi'];
-        localStorage.setItem('pomodoroMusicStation', 'lofi');
-    }
-
-    localAudioPlayer.src = station.url;
-    playerCurrentTrackName.textContent = station.name;
-    musicCategorySelect.value = currentStationKey;
-}
-
-function toggleMusicPlayer() {
-    if (localAudioPlayer.paused) {
-        localAudioPlayer.load();
-        localAudioPlayer.play().catch(e => console.error("Erro ao tocar rádio:", e));
-    } else {
-        localAudioPlayer.pause();
-    }
-}
-
-function applyPreset(presetKey) {
-    const settings = pomodoroPresets[presetKey]?.settings;
-    if (!settings) return;
-    focusDuration = settings.focusDuration;
-    shortBreakDuration = settings.shortBreakDuration;
-    longBreakDuration = settings.longBreakDuration;
-    cyclesBeforeLongBreak = settings.cyclesBeforeLongBreak;
-    localStorage.setItem('pomodoroPreset', presetKey);
-    setMode('focus', true);
-}
-
-function loadPomodoroSettings() {
-    const savedPresetKey = localStorage.getItem('pomodoroPreset') || 'default';
-    currentPresetIndex = presetKeys.indexOf(savedPresetKey);
-    if (currentPresetIndex === -1) currentPresetIndex = 0;
-    updatePresetDisplay(true);
+function updateTimerButtonUI() {
+  dom.body.classList.toggle('is-running', state.isRunning);
+  if (state.isRunning) {
+    dom.toggleTimerIcon.innerHTML = ICONS.pause;
+    dom.toggleTimerLabel.textContent = t(state.lang, 'pause');
+  } else {
+    dom.toggleTimerIcon.innerHTML = ICONS.play;
+    dom.toggleTimerLabel.textContent = t(state.lang, state.hasStarted ? 'resume' : 'start');
+  }
 }
 
 function updateTimerDisplay() {
-    const minutes = Math.floor(timeLeft / 60);
-    const seconds = timeLeft % 60;
-    timerDisplay.textContent = `${String(minutes).padStart(2, '0')}:${String(seconds).padStart(2, '0')}`;
-    document.title = `${timerDisplay.textContent} - DevFlow Pomodoro`;
-    if (!isPaused) {
-        timerDisplay.classList.remove('timer-tick');
-        void timerDisplay.offsetWidth;
-        timerDisplay.classList.add('timer-tick');
-    }
+  dom.timerDisplay.textContent = formatClock(state.remainingSeconds);
+  const isWarning = state.isRunning && state.remainingSeconds <= 10 && state.remainingSeconds > 0;
+  dom.timerDisplay.classList.toggle('is-warning', isWarning);
+  updateProgressRing();
+  updateDocumentTitle();
 }
 
-function updateModeDisplay() {
-    modeButtons.forEach(btn => btn.classList.remove('active'));
-    document.querySelector(`[data-mode="${currentMode}"]`)?.classList.add('active');
-    const modeKey = { focus: 'focus_mode', shortBreak: 'short_break', longBreak: 'long_break' }[currentMode];
-    currentModeDisplay.textContent = translations[currentLanguage][modeKey] || modeKey;
+function setMode(mode, { autoStart = false } = {}) {
+  stopTimerInterval();
+  state.mode = mode;
+  state.isRunning = false;
+  state.hasStarted = false;
+  state.warningPlayed = false;
+  state.totalSeconds = getModeDurationSeconds(mode);
+  state.remainingSeconds = state.totalSeconds;
+  state.endTimestamp = null;
+
+  updateModeUI();
+  updateTimerDisplay();
+  updateTimerButtonUI();
+  applyRadioModeVolume();
+
+  if (autoStart) {
+    startTimer();
+  }
 }
 
-let volumeFadeInterval = null;
-
-function setVolumeByMode(mode) {
-    const targetVolume = (mode === 'focus') ? 0.2 : 0.05;
-
-    if (volumeFadeInterval) {
-        clearInterval(volumeFadeInterval);
-    }
-
-    // Se o player estiver pausado, apenas define o volume diretamente
-    if (localAudioPlayer.paused) {
-        localAudioPlayer.volume = targetVolume;
-        playerVolumeSlider.value = targetVolume * 100;
-        updateVolumeSlider();
-        return;
-    }
-
-    const startVolume = localAudioPlayer.volume;
-    const difference = targetVolume - startVolume;
-    const duration = 2000; // 2 seconds fade
-    const steps = 20; // 20 steps
-    const stepTime = duration / steps;
-    const stepChange = difference / steps;
-
-    let currentStep = 0;
-
-    volumeFadeInterval = setInterval(() => {
-        currentStep++;
-        let newVolume = startVolume + (stepChange * currentStep);
-
-        // Clamp between 0 and 1
-        newVolume = Math.max(0, Math.min(1, newVolume));
-
-        localAudioPlayer.volume = newVolume;
-        playerVolumeSlider.value = newVolume * 100;
-        updateVolumeSlider();
-
-        if (currentStep >= steps) {
-            clearInterval(volumeFadeInterval);
-            localAudioPlayer.volume = targetVolume;
-            playerVolumeSlider.value = targetVolume * 100;
-            updateVolumeSlider();
-        }
-    }, stepTime);
-}
-
-function setMode(mode, manualReset = false) {
-    currentMode = mode;
-    isPaused = true;
-    clearInterval(timerInterval);
-    timeLeft = { focus: focusDuration, shortBreak: shortBreakDuration, longBreak: longBreakDuration }[mode];
-    timerDisplay.classList.remove('timer-warning', 'timer-glowing');
-    updateTimerDisplay();
-    updateModeDisplay();
-    startTimerBtn.classList.remove('hidden');
-    pauseTimerBtn.classList.add('hidden');
-    if (manualReset) {
-        currentCycleCount = 0;
-        cyclesCountDisplay.textContent = currentCycleCount;
-        modeButtons.forEach(btn => btn.disabled = (btn.dataset.mode !== 'focus'));
-    }
-    setVolumeByMode(mode);
-}
-
-function playSound(soundElement) {
-    soundElement.currentTime = 0;
-    soundElement.play().catch(e => console.error("Erro ao tocar som:", e));
+function stopTimerInterval() {
+  if (state.intervalId) {
+    clearInterval(state.intervalId);
+    state.intervalId = null;
+  }
 }
 
 function startTimer() {
-    if (!isPaused) return;
-    if (!areSoundsUnlocked) {
-        notificationSound.play().then(() => notificationSound.pause());
-        breakNotificationSound.play().then(() => breakNotificationSound.pause());
-        warningSound.play().then(() => warningSound.pause());
-        areSoundsUnlocked = true;
-    }
-    if (localAudioPlayer.paused) toggleMusicPlayer();
-    isPaused = false;
-    timerDisplay.classList.add('timer-glowing');
-    startTimerBtn.classList.add('hidden');
-    pauseTimerBtn.classList.remove('hidden');
-    modeButtons.forEach(btn => btn.disabled = true);
-    prevPresetBtn.disabled = true;
-    nextPresetBtn.disabled = true;
-    timerInterval = setInterval(() => {
-        timeLeft--;
-        updateTimerDisplay();
-        if (timeLeft === 10) {
-            playSound(warningSound);
-            timerDisplay.classList.add('timer-warning');
-        }
-        if (timeLeft < 0) {
-            clearInterval(timerInterval);
-            if (currentMode === 'focus') {
-                currentCycleCount++;
-                cyclesCountDisplay.textContent = currentCycleCount;
+  if (state.isRunning) return;
+  unlockAlertSounds();
+  maybeRequestNotifications();
 
-                // Atualiza o perfil do usuário no Supabase
-                updateUserProfile(focusDuration);
+  state.isRunning = true;
+  state.hasStarted = true;
+  state.endTimestamp = Date.now() + state.remainingSeconds * 1000;
+  updateTimerButtonUI();
+  applyRadioModeVolume();
 
-                const cyclesCompletedText = translations[currentLanguage]['cycles_completed'] || 'Ciclos Completos:';
-                cyclesCountDisplay.parentElement.textContent = `${cyclesCompletedText} ${currentCycleCount}`;
-                setMode(currentCycleCount % cyclesBeforeLongBreak === 0 ? 'longBreak' : 'shortBreak');
-                playSound(notificationSound);
-            } else {
-                setMode('focus');
-                playSound(breakNotificationSound);
-            }
-            showNotification("Ciclo Concluído!", "Hora de mudar de atividade.");
-            startTimer();
-        }
-    }, 1000);
+  state.intervalId = setInterval(tickTimer, 250);
+  tickTimer();
 }
 
 function pauseTimer() {
-    isPaused = true;
-    clearInterval(timerInterval);
-    timerDisplay.classList.remove('timer-glowing');
-    startTimerBtn.classList.remove('hidden');
-    pauseTimerBtn.classList.remove('hidden');
+  if (!state.isRunning) return;
+  const remaining = Math.max(0, Math.ceil((state.endTimestamp - Date.now()) / 1000));
+  state.remainingSeconds = remaining;
+  state.isRunning = false;
+  state.endTimestamp = null;
+  stopTimerInterval();
+  updateTimerDisplay();
+  updateTimerButtonUI();
 }
 
-function requestNotificationPermission() {
-    if ('Notification' in window && Notification.permission !== 'granted') {
-        Notification.requestPermission();
+function toggleTimer() {
+  if (state.isRunning) {
+    pauseTimer();
+  } else {
+    startTimer();
+  }
+}
+
+function resetTimer() {
+  stopTimerInterval();
+  state.isRunning = false;
+  state.hasStarted = false;
+  state.warningPlayed = false;
+  state.totalSeconds = getModeDurationSeconds(state.mode);
+  state.remainingSeconds = state.totalSeconds;
+  state.endTimestamp = null;
+  updateTimerDisplay();
+  updateTimerButtonUI();
+}
+
+function tickTimer() {
+  if (!state.isRunning || !state.endTimestamp) return;
+  const remaining = Math.ceil((state.endTimestamp - Date.now()) / 1000);
+
+  if (remaining !== state.remainingSeconds) {
+    state.remainingSeconds = Math.max(0, remaining);
+    updateTimerDisplay();
+
+    if (state.remainingSeconds === 10 && !state.warningPlayed) {
+      state.warningPlayed = true;
+      playAlertSound(dom.tickSound);
     }
+  }
+
+  if (remaining <= 0) {
+    handleStageComplete();
+  }
 }
 
-function showNotification(title, body) {
-    if (Notification.permission === "granted") new Notification(title, { body });
-}
+function handleStageComplete() {
+  stopTimerInterval();
+  state.isRunning = false;
+  state.endTimestamp = null;
 
-function updateVolumeSlider() {
-    if (!playerVolumeSlider) return;
-    const volume = playerVolumeSlider.value;
-    const percentage = `${volume}%`;
-    volumeTooltip.textContent = percentage;
-    const sliderWidth = playerVolumeSlider.offsetWidth;
-    const thumbPosition = (volume / 100) * sliderWidth;
-    const tooltipOffset = thumbPosition - (volumeTooltip.offsetWidth / 2) + 8;
-    volumeTooltip.style.left = `${tooltipOffset}px`;
-    playerVolumeSlider.style.background = `linear-gradient(to right, var(--accent-primary) ${percentage}, var(--border-color) ${percentage})`;
-}
+  if (state.mode === 'focus') {
+    state.cycleProgress += 1;
+    state.stats.cycles += 1;
+    state.stats.focusMinutes += state.settings.focus;
+    saveTodayStats();
+    renderDailyStats();
 
+    playAlertSound(dom.alarmSound);
+    sendDesktopNotification(
+      t(state.lang, 'notif_focus_done_title'),
+      t(state.lang, 'notif_focus_done_body')
+    );
 
-
-
-// --- LÓGICA DE PESQUISA DE RÁDIO E ARTISTAS ---
-async function searchArtistsByGenre(genre) {
-    if (!genre) return;
-    searchGenreBtn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i>';
-    searchGenreBtn.disabled = true;
-
-    try {
-        const response = await fetch(`https://itunes.apple.com/search?term=${encodeURIComponent(genre)}&entity=allArtist&limit=5`);
-        const data = await response.json();
-
-        aiArtistsList.innerHTML = '';
-        if (data.results && data.results.length > 0) {
-            data.results.forEach(artist => {
-                const li = document.createElement('li');
-                li.className = 'flex items-center gap-2 p-2 bg-slate-700 rounded-lg';
-                li.innerHTML = `<i class="fa-solid fa-music text-indigo-400"></i> <span>${artist.artistName}</span>`;
-                aiArtistsList.appendChild(li);
-            });
-            aiArtistsContainer.classList.remove('hidden');
-            excludeArtistContainer.classList.remove('hidden');
-            confirmGenreContainer.classList.remove('hidden');
-            confirmGenreContainer.classList.add('flex');
-        } else {
-            aiArtistsList.innerHTML = '<li class="text-slate-400">Nenhum artista encontrado para este gênero.</li>';
-            aiArtistsContainer.classList.remove('hidden');
-            excludeArtistContainer.classList.remove('hidden');
-            confirmGenreContainer.classList.remove('hidden');
-            confirmGenreContainer.classList.add('flex');
-        }
-    } catch (error) {
-        console.error("Erro ao buscar artistas:", error);
-        aiArtistsList.innerHTML = '<li class="text-red-400">Erro ao carregar artistas.</li>';
-        aiArtistsContainer.classList.remove('hidden');
-    } finally {
-        searchGenreBtn.innerHTML = '<i class="fa-solid fa-search"></i>';
-        searchGenreBtn.disabled = false;
+    const nextMode =
+      state.cycleProgress % state.settings.cyclesBeforeLongBreak === 0
+        ? 'longBreak'
+        : 'shortBreak';
+    setMode(nextMode, { autoStart: state.settings.autoStart });
+  } else {
+    if (state.mode === 'longBreak') {
+      state.cycleProgress = 0;
     }
+    playAlertSound(dom.tickSound);
+    sendDesktopNotification(
+      t(state.lang, 'notif_break_done_title'),
+      t(state.lang, 'notif_break_done_body')
+    );
+    setMode('focus', { autoStart: state.settings.autoStart });
+  }
 }
 
-async function startRadioByGenre() {
-    const genre = genreSearchInput.value.trim();
-    if (!genre) return;
-
-    confirmGenreBtn.innerHTML = 'Buscando rádio <i class="fa-solid fa-spinner fa-spin ml-2"></i>';
-    confirmGenreBtn.disabled = true;
-
-    try {
-        const response = await fetch(`https://de1.api.radio-browser.info/json/stations/search?tag=${encodeURIComponent(genre.toLowerCase())}&limit=30&order=clickcount&reverse=true&hidebroken=true`);
-        const stations = await response.json();
-
-        if (stations && stations.length > 0) {
-            // Filter for widely supported codecs if possible
-            let validStations = stations.filter(s => s.codec === 'MP3' || s.codec === 'AAC' || s.codec === 'AAC+');
-
-            // Fallback to any station if no MP3/AAC found
-            if (validStations.length === 0) validStations = stations;
-
-            // Pick the first reliable station from the filtered list
-            const station = validStations[0];
-            const newStationKey = `custom_${Date.now()}`;
-
-            // Adiciona a nova estação à lista e seleciona
-            musicStations[newStationKey] = {
-                name: station.name || `Rádio ${genre}`,
-                url: station.url_resolved || station.url
-            };
-
-            setupRadioPlayer(); // Re-render select
-
-            const musicCategorySelect = document.getElementById('music-category-select');
-            musicCategorySelect.value = newStationKey;
-
-            // Dispatch change event to play
-            musicCategorySelect.dispatchEvent(new Event('change'));
-
-            // Oculta o modal
-            musicSearchModal.classList.add('hidden');
-            musicSearchModal.classList.remove('flex');
-
-            // Tenta forçar o play e pega erros
-            try {
-                const playPromise = localAudioPlayer.play();
-                if (playPromise !== undefined) {
-                    playPromise.catch(e => {
-                        console.error("Erro ao tocar rádio (provável codec incompatível ou erro de rede):", e);
-                        alert(`A rádio selecionada ("${station.name}") não pôde ser tocada neste navegador ou está offline. Tente pesquisar novamente para encontrar outra.`);
-                    });
-                }
-            } catch (e) {
-                console.error("Erro síncrono no play:", e);
-            }
-
-        } else {
-            alert(`Nenhuma rádio encontrada para o gênero "${genre}".`);
-        }
-    } catch (error) {
-        console.error("Erro ao buscar rádio:", error);
-        alert("Erro ao buscar rádio. Tente novamente.");
-    } finally {
-        confirmGenreBtn.innerHTML = 'Tocar Rádio deste Gênero';
-        confirmGenreBtn.disabled = false;
+function skipStage() {
+  if (state.mode === 'focus') {
+    const nextIsLong =
+      (state.cycleProgress + 1) % state.settings.cyclesBeforeLongBreak === 0 &&
+      state.cycleProgress > 0;
+    setMode(nextIsLong ? 'longBreak' : 'shortBreak');
+  } else {
+    if (state.mode === 'longBreak') {
+      state.cycleProgress = 0;
     }
+    setMode('focus');
+  }
 }
 
-// --- INICIALIZAÇÃO GERAL ---
+// ============================================================================
+// Tasks (Local-First + Focus Pinning)
+// ============================================================================
 
+function syncActiveTaskBanner() {
+  const activeTask = state.tasks.find((task) => task.id === state.activeTaskId && !task.done);
+  if (!activeTask) {
+    state.activeTaskId = null;
+    dom.activeTaskBanner.hidden = true;
+    return;
+  }
+  dom.activeTaskTitle.textContent = activeTask.title;
+  dom.activeTaskBanner.hidden = false;
+}
 
-// --- INICIALIZAÇÃO GERAL ---
-document.addEventListener('DOMContentLoaded', () => {
-    // Inicialização dos elementos do editor de eventos
-    eventEditorModal = document.getElementById('event-editor-modal');
-    eventEditorForm = document.getElementById('event-editor-form');
-    eventEditorTitle = document.getElementById('event-editor-title');
-    eventIdInput = document.getElementById('event-id');
-    eventTitleInput = document.getElementById('event-title-input');
-    eventTasksInput = document.getElementById('event-tasks-input');
-    cancelEventEditorBtn = document.getElementById('cancel-event-editor-btn');
-    eventDateInput = document.getElementById('event-date-input');
+function renderTasks() {
+  dom.taskList.innerHTML = '';
 
-    // Autenticação
-    closeAuthModalBtn?.addEventListener('click', () => authModal.classList.remove('is-open'));
-    showRegisterBtn?.addEventListener('click', showRegisterView);
-    showLoginBtn?.addEventListener('click', showLoginView);
-    loginForm?.addEventListener('submit', handleLogin);
-    registerForm?.addEventListener('submit', handleRegister);
+  const total = state.tasks.length;
+  const doneCount = state.tasks.filter((task) => task.done).length;
+  dom.tasksCounter.textContent = `${doneCount}/${total}`;
+  dom.clearCompletedBtn.hidden = doneCount === 0;
+  dom.tasksEmpty.hidden = total > 0;
 
-    // Pomodoro
-    startTimerBtn?.addEventListener('click', startTimer);
-    pauseTimerBtn?.addEventListener('click', pauseTimer);
-    resetTimerBtn?.addEventListener('click', () => {
-        setMode('focus', true);
-        if (prevPresetBtn) prevPresetBtn.disabled = false;
-        if (nextPresetBtn) nextPresetBtn.disabled = false;
-    });
-    modeButtons.forEach(btn => btn.addEventListener('click', () => {
-        if (isPaused && btn.dataset.mode === 'focus') setMode('focus');
-    }));
-    prevPresetBtn?.addEventListener('click', () => navigatePresets(-1));
-    nextPresetBtn?.addEventListener('click', () => navigatePresets(1));
+  syncActiveTaskBanner();
 
+  // Undone tasks first, completed tasks below
+  const ordered = [
+    ...state.tasks.filter((task) => !task.done),
+    ...state.tasks.filter((task) => task.done),
+  ];
 
-    // Pesquisa de Música
-    playerSearchBtn?.addEventListener('click', () => {
-        musicSearchModal.classList.remove('hidden');
-        musicSearchModal.classList.add('flex');
-        genreSearchInput.value = '';
-        excludeArtistInput.value = '';
-        aiArtistsContainer.classList.add('hidden');
-        excludeArtistContainer.classList.add('hidden');
-        confirmGenreContainer.classList.add('hidden');
-        confirmGenreContainer.classList.remove('flex');
-    });
+  ordered.forEach((task) => {
+    const isFocused = !task.done && task.id === state.activeTaskId;
 
-    closeMusicSearchBtn?.addEventListener('click', () => {
-        musicSearchModal.classList.add('hidden');
-        musicSearchModal.classList.remove('flex');
-    });
+    const li = document.createElement('li');
+    li.className = 'task-item';
+    if (task.done) li.classList.add('is-done');
+    if (isFocused) li.classList.add('is-focused');
 
-    searchGenreBtn?.addEventListener('click', () => searchArtistsByGenre(genreSearchInput.value.trim()));
-    genreSearchInput?.addEventListener('keypress', (e) => {
-        if (e.key === 'Enter') searchArtistsByGenre(genreSearchInput.value.trim());
-    });
+    const checkBtn = document.createElement('button');
+    checkBtn.type = 'button';
+    checkBtn.className = 'task-check-btn';
+    checkBtn.setAttribute('aria-label', t(state.lang, 'complete_task'));
+    checkBtn.title = t(state.lang, 'complete_task');
+    checkBtn.innerHTML = ICONS.check;
+    checkBtn.addEventListener('click', () => toggleTaskDone(task.id));
 
-    confirmGenreBtn?.addEventListener('click', startRadioByGenre);
+    const bodyBtn = document.createElement('button');
+    bodyBtn.type = 'button';
+    bodyBtn.className = 'task-body-btn';
+    bodyBtn.title = task.done
+      ? ''
+      : t(state.lang, isFocused ? 'unset_focus_task' : 'set_focus_task');
 
-    // Player
-    playerPlayPauseBtn?.addEventListener('click', toggleMusicPlayer);
+    const textSpan = document.createElement('span');
+    textSpan.className = 'task-text';
+    textSpan.textContent = task.title;
+    bodyBtn.appendChild(textSpan);
 
-    const musicCategorySelect = document.getElementById('music-category-select');
-    const playerPrevBtn = document.getElementById('player-prev-btn');
-    const playerNextBtn = document.getElementById('player-next-btn');
-
-    musicCategorySelect?.addEventListener('change', (e) => {
-        const stationKey = e.target.value;
-        localStorage.setItem('pomodoroMusicStation', stationKey);
-        const station = musicStations[stationKey];
-        localAudioPlayer.src = station.url;
-        playerCurrentTrackName.textContent = station.name;
-        if (!localAudioPlayer.paused) {
-            localAudioPlayer.load();
-            localAudioPlayer.play();
-        }
-    });
-
-    const changeStation = (direction) => {
-        const stationKeys = Object.keys(musicStations);
-        const currentStationKey = musicCategorySelect.value;
-        let currentIndex = stationKeys.indexOf(currentStationKey);
-
-        currentIndex += direction;
-
-        if (currentIndex < 0) {
-            currentIndex = stationKeys.length - 1;
-        } else if (currentIndex >= stationKeys.length) {
-            currentIndex = 0;
-        }
-
-        const newStationKey = stationKeys[currentIndex];
-        musicCategorySelect.value = newStationKey;
-
-        // Trigger the change event to update the player
-        musicCategorySelect.dispatchEvent(new Event('change'));
-    };
-
-    playerPrevBtn?.addEventListener('click', () => changeStation(-1));
-    playerNextBtn?.addEventListener('click', () => changeStation(1));
-    localAudioPlayer?.addEventListener('play', () => playPauseIconContainer.innerHTML = `<i class="fa-solid fa-pause fa-lg"></i>`);
-    localAudioPlayer?.addEventListener('pause', () => playPauseIconContainer.innerHTML = `<i class="fa-solid fa-play fa-lg"></i>`);
-    playerVolumeSlider?.addEventListener('input', () => {
-        if (volumeFadeInterval) clearInterval(volumeFadeInterval);
-        if (localAudioPlayer) localAudioPlayer.volume = playerVolumeSlider.value / 100;
-        updateVolumeSlider();
-    });
-    toggleVolumeBtn?.addEventListener('click', () => volumeControlContainer.classList.toggle('hidden'));
-
-    // ✅ NOVA AGENDA DE EVENTOS (COM CORREÇÃO FINAL)
-    toggleAgendaBtn?.addEventListener('click', () => {
-        // CORREÇÃO: Usar a classe 'is-open' que o seu CSS espera.
-        agendaModal.classList.add('is-open');
-        loadUpcomingEvents();
-    });
-
-    closeAgendaBtn?.addEventListener('click', () => {
-        agendaModal.classList.remove('is-open');
-        resetAgendaDetails(); // Limpa a seleção ao fechar
-    });
-
-    addNewEventBtn?.addEventListener('click', () => openEventEditor());
-    cancelEventEditorBtn?.addEventListener('click', closeEventEditor);
-    eventEditorForm?.addEventListener('submit', handleEventSubmit);
-
-    // Listener para salvar edições diretas na agenda
-    saveAgendaBtn?.addEventListener('click', handleDirectSave);
-
-    // Listener para mostrar o botão de salvar ao digitar na agenda
-    agendaInput?.addEventListener('input', () => {
-        // Mostra o botão de salvar apenas se um evento estiver selecionado
-        if (agendaInput.dataset.currentEventId) {
-            saveAgendaBtn.classList.remove('hidden');
-        }
-    });
-
-    // I18N
-    document.getElementById('lang-switcher-btn')?.addEventListener('click', () => {
-        const newLang = currentLanguage === 'pt' ? 'en' : 'pt';
-        setLanguage(newLang);
-    });
-
-    // Profile Dropdown
-    const profileBtn = document.getElementById('profile-btn');
-    const profileDropdown = document.getElementById('profile-dropdown');
-
-    profileBtn?.addEventListener('click', (e) => {
-        e.stopPropagation();
-        profileDropdown.classList.toggle('hidden');
-    });
-
-    document.addEventListener('click', (e) => {
-        if (!profileDropdown.contains(e.target) && !profileBtn.contains(e.target)) {
-            profileDropdown.classList.add('hidden');
-        }
-    });
-
-    // Modal PIX
-    pixDonationBtn?.addEventListener('click', () => pixModal.classList.add('is-open'));
-    closePixModalBtn?.addEventListener('click', () => pixModal.classList.remove('is-open'));
-    copyPixKeyBtn?.addEventListener('click', () => {
-        navigator.clipboard.writeText(pixKey.textContent).then(() => {
-            copyPixKeyBtn.textContent = 'Copiado!';
-            setTimeout(() => { copyPixKeyBtn.textContent = 'Copiar Chave'; }, 2000);
-        });
-    });
-
-    // Setup Geral
-    const currentYearEl = document.getElementById('current-year');
-    if(currentYearEl) currentYearEl.textContent = new Date().getFullYear();
-    loadPomodoroSettings();
-    updateVolumeSlider();
-    setupRadioPlayer();
-    requestNotificationPermission();
-    checkUser(); // Ponto de entrada que inicia a verificação de usuário e o carregamento de dados
-
-    // Lógica de Seleção de Dispositivo
-    const deviceModal = document.getElementById('device-selection-modal');
-    const selectDesktopBtn = document.getElementById('select-desktop-btn');
-    const selectMobileBtn = document.getElementById('select-mobile-btn');
-    const savedDevice = localStorage.getItem('pomodoroDevice');
-
-    function setDeviceView(device) {
-        document.body.classList.remove('view-desktop', 'view-mobile');
-        document.body.classList.add(`view-${device}`);
-        localStorage.setItem('pomodoroDevice', device);
-        deviceModal.style.display = 'none';
+    if (isFocused) {
+      const badge = document.createElement('span');
+      badge.className = 'task-focus-badge';
+      badge.textContent = t(state.lang, 'in_focus_badge');
+      bodyBtn.appendChild(badge);
     }
 
-    if (savedDevice) {
-        setDeviceView(savedDevice);
+    bodyBtn.addEventListener('click', () => {
+      if (!task.done) toggleActiveTask(task.id);
+    });
+
+    const actions = document.createElement('div');
+    actions.className = 'task-actions';
+
+    if (!task.done) {
+      const focusBtn = document.createElement('button');
+      focusBtn.type = 'button';
+      focusBtn.className = `task-action-icon${isFocused ? ' is-active-focus' : ''}`;
+      focusBtn.title = t(state.lang, isFocused ? 'unset_focus_task' : 'set_focus_task');
+      focusBtn.setAttribute('aria-label', focusBtn.title);
+      focusBtn.innerHTML = ICONS.target;
+      focusBtn.addEventListener('click', () => toggleActiveTask(task.id));
+      actions.appendChild(focusBtn);
+    }
+
+    const deleteBtn = document.createElement('button');
+    deleteBtn.type = 'button';
+    deleteBtn.className = 'task-action-icon delete-btn';
+    deleteBtn.title = t(state.lang, 'delete_task');
+    deleteBtn.setAttribute('aria-label', deleteBtn.title);
+    deleteBtn.innerHTML = ICONS.trash;
+    deleteBtn.addEventListener('click', () => deleteTask(task.id));
+    actions.appendChild(deleteBtn);
+
+    li.append(checkBtn, bodyBtn, actions);
+    dom.taskList.appendChild(li);
+  });
+}
+
+function addTask(title) {
+  const clean = title.trim();
+  if (!clean) return;
+  const newTask = {
+    id: `t_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`,
+    title: clean,
+    done: false,
+  };
+  state.tasks.unshift(newTask);
+  if (!state.activeTaskId) {
+    state.activeTaskId = newTask.id;
+  }
+  saveTasks();
+  renderTasks();
+}
+
+function toggleTaskDone(taskId) {
+  const task = state.tasks.find((item) => item.id === taskId);
+  if (!task) return;
+  task.done = !task.done;
+
+  if (task.done && state.activeTaskId === taskId) {
+    state.activeTaskId = null;
+    showToast(t(state.lang, 'toast_task_done'));
+  }
+
+  saveTasks();
+  renderTasks();
+}
+
+function toggleActiveTask(taskId) {
+  state.activeTaskId = state.activeTaskId === taskId ? null : taskId;
+  saveTasks();
+  renderTasks();
+}
+
+function deleteTask(taskId) {
+  state.tasks = state.tasks.filter((item) => item.id !== taskId);
+  if (state.activeTaskId === taskId) {
+    state.activeTaskId = null;
+  }
+  saveTasks();
+  renderTasks();
+}
+
+function clearCompletedTasks() {
+  state.tasks = state.tasks.filter((item) => !item.done);
+  saveTasks();
+  renderTasks();
+}
+
+// ============================================================================
+// Curated Ambient Radio Player (No Forced Autoplay + Respectful Ducking)
+// ============================================================================
+
+function renderStationMenu() {
+  const current = getCurrentStation();
+  dom.radioStationName.textContent = current.name;
+  dom.radioStationMenu.innerHTML = '';
+
+  RADIO_STATIONS.forEach((station) => {
+    const isSelected = station.id === state.stationId;
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.role = 'option';
+    btn.className = `radio-station-option${isSelected ? ' is-selected' : ''}`;
+    btn.setAttribute('aria-selected', String(isSelected));
+
+    const label = document.createElement('span');
+    label.textContent = station.name;
+    btn.appendChild(label);
+
+    if (isSelected) {
+      const dot = document.createElement('span');
+      dot.className = 'check-dot';
+      dot.setAttribute('aria-hidden', 'true');
+      btn.appendChild(dot);
+    }
+
+    btn.addEventListener('click', () => {
+      selectStation(station.id);
+      closeStationMenu();
+    });
+
+    dom.radioStationMenu.appendChild(btn);
+  });
+}
+
+function openStationMenu() {
+  renderStationMenu();
+  dom.radioStationMenu.hidden = false;
+  dom.radioStationBtn.setAttribute('aria-expanded', 'true');
+}
+
+function closeStationMenu() {
+  dom.radioStationMenu.hidden = true;
+  dom.radioStationBtn.setAttribute('aria-expanded', 'false');
+}
+
+function toggleStationMenu() {
+  if (dom.radioStationMenu.hidden) {
+    openStationMenu();
+  } else {
+    closeStationMenu();
+  }
+}
+
+function getCurrentStation() {
+  return RADIO_STATIONS.find((s) => s.id === state.stationId) || RADIO_STATIONS[0];
+}
+
+function updateRadioStatusUI() {
+  const statusMap = {
+    ready: { key: 'radio_ready', dot: '' },
+    loading: { key: 'radio_loading', dot: 'is-loading' },
+    playing: { key: 'radio_playing', dot: 'is-playing' },
+    paused: { key: 'radio_paused', dot: '' },
+    error: { key: 'radio_error', dot: 'is-error' },
+  };
+  const info = statusMap[state.radioStatus] || statusMap.ready;
+  dom.radioStatusText.textContent = t(state.lang, info.key);
+  dom.radioStatusDot.className = `radio-status-dot ${info.dot}`.trim();
+
+  if (state.radioStatus === 'loading') {
+    dom.radioPlayIcon.innerHTML = ICONS.radioSpinner;
+  } else if (state.radioStatus === 'playing') {
+    dom.radioPlayIcon.innerHTML = ICONS.radioPause;
+  } else {
+    dom.radioPlayIcon.innerHTML = ICONS.radioPlay;
+  }
+}
+
+function updateVolumeSliderFill() {
+  const pct = state.isMuted ? 0 : Math.round(state.userVolume * 100);
+  dom.radioVolumeSlider.value = String(pct);
+  dom.radioVolumeSlider.style.background =
+    `linear-gradient(to right, var(--accent) ${pct}%, var(--bg-input) ${pct}%)`;
+}
+
+function updateVolumeIconUI() {
+  const effective = state.isMuted ? 0 : state.userVolume;
+  if (effective === 0) {
+    dom.radioVolumeIcon.innerHTML = ICONS.volMute;
+    dom.radioMuteBtn.title = t(state.lang, 'radio_unmute');
+  } else if (effective < 0.45) {
+    dom.radioVolumeIcon.innerHTML = ICONS.volLow;
+    dom.radioMuteBtn.title = t(state.lang, 'radio_mute');
+  } else {
+    dom.radioVolumeIcon.innerHTML = ICONS.volHigh;
+    dom.radioMuteBtn.title = t(state.lang, 'radio_mute');
+  }
+}
+
+function getTargetAudioVolume() {
+  if (state.isMuted) return 0;
+  const shouldDuck = state.settings.duckVolume && state.mode !== 'focus';
+  return shouldDuck ? state.userVolume * 0.35 : state.userVolume;
+}
+
+function fadeAudioVolumeTo(target, durationMs = 900) {
+  if (state.volumeFadeFrame) {
+    cancelAnimationFrame(state.volumeFadeFrame);
+    state.volumeFadeFrame = null;
+  }
+  const start = dom.radioAudio.volume;
+  const delta = target - start;
+  if (Math.abs(delta) < 0.005 || dom.radioAudio.paused) {
+    dom.radioAudio.volume = Math.max(0, Math.min(1, target));
+    return;
+  }
+
+  const startTime = performance.now();
+  function step(now) {
+    const progress = Math.min(1, (now - startTime) / durationMs);
+    const eased = 1 - Math.pow(1 - progress, 3);
+    dom.radioAudio.volume = Math.max(0, Math.min(1, start + delta * eased));
+    if (progress < 1) {
+      state.volumeFadeFrame = requestAnimationFrame(step);
     } else {
-        deviceModal.style.display = 'flex';
+      state.volumeFadeFrame = null;
     }
+  }
+  state.volumeFadeFrame = requestAnimationFrame(step);
+}
 
-    selectDesktopBtn.addEventListener('click', () => setDeviceView('desktop'));
-    selectMobileBtn.addEventListener('click', () => setDeviceView('mobile'));
-});
+function applyRadioModeVolume() {
+  fadeAudioVolumeTo(getTargetAudioVolume());
+}
 
-window.addEventListener('load', () => {
-    if (loader) {
-        const text = "Organize suas tarefas. Aumente sua produtividade.";
-        let i = 0;
-        setTimeout(() => {
-            loaderParagraph.classList.add('typing');
-            function typeWriter() {
-                if (i < text.length) {
-                    loaderParagraph.innerHTML += text.charAt(i);
-                    i++;
-                    setTimeout(typeWriter, 60);
-                } else {
-                    setTimeout(() => loader.classList.add('hidden'), 1500);
-                }
-            }
-            typeWriter();
-        }, 2000);
+function playCurrentStation() {
+  const station = getCurrentStation();
+  state.radioStatus = 'loading';
+  updateRadioStatusUI();
+
+  dom.radioAudio.src = station.url;
+  dom.radioAudio.volume = getTargetAudioVolume();
+  dom.radioAudio.load();
+  dom.radioAudio.play().catch(() => {
+    state.radioStatus = 'error';
+    updateRadioStatusUI();
+  });
+}
+
+function toggleRadio() {
+  if (state.radioStatus === 'playing' || state.radioStatus === 'loading') {
+    dom.radioAudio.pause();
+    dom.radioAudio.removeAttribute('src');
+    dom.radioAudio.load();
+    state.radioStatus = 'paused';
+    updateRadioStatusUI();
+  } else {
+    playCurrentStation();
+  }
+}
+
+function selectStation(stationId) {
+  state.stationId = stationId;
+  localStorage.setItem(STORAGE_KEYS.radioStation, stationId);
+  renderStationMenu();
+
+  if (state.radioStatus === 'playing' || state.radioStatus === 'loading') {
+    playCurrentStation();
+  } else {
+    state.radioStatus = 'ready';
+    updateRadioStatusUI();
+  }
+}
+
+function stepStation(direction) {
+  const idx = RADIO_STATIONS.findIndex((s) => s.id === state.stationId);
+  const nextIdx = (idx + direction + RADIO_STATIONS.length) % RADIO_STATIONS.length;
+  selectStation(RADIO_STATIONS[nextIdx].id);
+}
+
+// ============================================================================
+// Settings Modal
+// ============================================================================
+
+function syncPresetChipHighlight() {
+  const focus = Number(dom.settingFocus.value);
+  const shortBreak = Number(dom.settingShortBreak.value);
+  const longBreak = Number(dom.settingLongBreak.value);
+  const cycles = Number(dom.settingCycles.value);
+
+  dom.presetChips.forEach((chip) => {
+    const preset = PRESETS[chip.dataset.preset];
+    const matches =
+      preset &&
+      preset.focus === focus &&
+      preset.shortBreak === shortBreak &&
+      preset.longBreak === longBreak &&
+      preset.cyclesBeforeLongBreak === cycles;
+    chip.classList.toggle('is-active', Boolean(matches));
+  });
+}
+
+function populateSettingsForm(settingsObj) {
+  dom.settingFocus.value = String(settingsObj.focus);
+  dom.settingShortBreak.value = String(settingsObj.shortBreak);
+  dom.settingLongBreak.value = String(settingsObj.longBreak);
+  dom.settingCycles.value = String(settingsObj.cyclesBeforeLongBreak);
+  dom.settingAutoStart.checked = settingsObj.autoStart;
+  dom.settingSounds.checked = settingsObj.sounds;
+  dom.settingDuckVolume.checked = settingsObj.duckVolume;
+  syncPresetChipHighlight();
+}
+
+function openSettingsModal() {
+  populateSettingsForm(state.settings);
+  dom.settingsModal.hidden = false;
+  dom.settingFocus.focus();
+}
+
+function closeSettingsModal() {
+  dom.settingsModal.hidden = true;
+}
+
+function handleSaveSettings(event) {
+  event.preventDefault();
+  const prevDurations = `${state.settings.focus}-${state.settings.shortBreak}-${state.settings.longBreak}`;
+
+  state.settings = {
+    focus: clampNumber(dom.settingFocus.value, 1, 120, DEFAULT_SETTINGS.focus),
+    shortBreak: clampNumber(dom.settingShortBreak.value, 1, 60, DEFAULT_SETTINGS.shortBreak),
+    longBreak: clampNumber(dom.settingLongBreak.value, 1, 90, DEFAULT_SETTINGS.longBreak),
+    cyclesBeforeLongBreak: clampNumber(dom.settingCycles.value, 1, 8, DEFAULT_SETTINGS.cyclesBeforeLongBreak),
+    autoStart: dom.settingAutoStart.checked,
+    sounds: dom.settingSounds.checked,
+    duckVolume: dom.settingDuckVolume.checked,
+  };
+
+  saveSettings();
+  renderCycleDots();
+  applyRadioModeVolume();
+
+  const nextDurations = `${state.settings.focus}-${state.settings.shortBreak}-${state.settings.longBreak}`;
+  if (prevDurations !== nextDurations && !state.isRunning) {
+    resetTimer();
+  }
+
+  closeSettingsModal();
+  showToast(t(state.lang, 'toast_settings_saved'));
+}
+
+function handleResetDefaults() {
+  populateSettingsForm(DEFAULT_SETTINGS);
+  showToast(t(state.lang, 'toast_settings_reset'));
+}
+
+// ============================================================================
+// Event Bindings & Initialization
+// ============================================================================
+
+function bindEvents() {
+  // Header
+  dom.langToggleBtn.addEventListener('click', toggleLanguage);
+  dom.openSettingsBtn.addEventListener('click', openSettingsModal);
+
+  // Timer
+  dom.modeTabs.forEach((tab) => {
+    tab.addEventListener('click', () => setMode(tab.dataset.mode));
+  });
+  dom.toggleTimerBtn.addEventListener('click', toggleTimer);
+  dom.resetTimerBtn.addEventListener('click', resetTimer);
+  dom.skipTimerBtn.addEventListener('click', skipStage);
+
+  // Active task banner check
+  dom.completeActiveTaskBtn.addEventListener('click', () => {
+    if (state.activeTaskId) toggleTaskDone(state.activeTaskId);
+  });
+
+  // Tasks
+  dom.taskForm.addEventListener('submit', (e) => {
+    e.preventDefault();
+    addTask(dom.taskInput.value);
+    dom.taskInput.value = '';
+  });
+  dom.clearCompletedBtn.addEventListener('click', clearCompletedTasks);
+
+  // Radio
+  dom.radioPlayBtn.addEventListener('click', toggleRadio);
+  dom.radioPrevBtn.addEventListener('click', () => stepStation(-1));
+  dom.radioNextBtn.addEventListener('click', () => stepStation(1));
+  dom.radioStationBtn.addEventListener('click', (e) => {
+    e.stopPropagation();
+    toggleStationMenu();
+  });
+
+  document.addEventListener('click', (e) => {
+    if (!dom.radioStationMenu.hidden && !dom.radioStationMenu.contains(e.target) && !dom.radioStationBtn.contains(e.target)) {
+      closeStationMenu();
     }
-})
+  });
 
-    if ('serviceWorker' in navigator) {
-  window.addEventListener('load', () => {
-    navigator.serviceWorker.register('/sw.js').then(registration => {
-      console.log('SW registered: ', registration);
-    }).catch(registrationError => {
-      console.log('SW registration failed: ', registrationError);
+  dom.radioVolumeSlider.addEventListener('input', (e) => {
+    const vol = Number(e.target.value) / 100;
+    state.userVolume = vol;
+    state.isMuted = vol === 0;
+    localStorage.setItem(STORAGE_KEYS.radioVolume, String(vol));
+    if (state.volumeFadeFrame) {
+      cancelAnimationFrame(state.volumeFadeFrame);
+      state.volumeFadeFrame = null;
+    }
+    dom.radioAudio.volume = getTargetAudioVolume();
+    updateVolumeSliderFill();
+    updateVolumeIconUI();
+  });
+
+  dom.radioMuteBtn.addEventListener('click', () => {
+    if (state.isMuted && state.userVolume === 0) {
+      state.userVolume = 0.5;
+      localStorage.setItem(STORAGE_KEYS.radioVolume, '0.5');
+    }
+    state.isMuted = !state.isMuted;
+    dom.radioAudio.volume = getTargetAudioVolume();
+    updateVolumeSliderFill();
+    updateVolumeIconUI();
+  });
+
+  dom.radioAudio.addEventListener('playing', () => {
+    state.radioStatus = 'playing';
+    updateRadioStatusUI();
+  });
+
+  dom.radioAudio.addEventListener('waiting', () => {
+    if (!dom.radioAudio.paused) {
+      state.radioStatus = 'loading';
+      updateRadioStatusUI();
+    }
+  });
+
+  dom.radioAudio.addEventListener('error', () => {
+    if (dom.radioAudio.getAttribute('src')) {
+      state.radioStatus = 'error';
+      updateRadioStatusUI();
+    }
+  });
+
+  // Settings Modal
+  dom.closeSettingsBtn.addEventListener('click', closeSettingsModal);
+  dom.settingsModal.addEventListener('click', (e) => {
+    if (e.target === dom.settingsModal) closeSettingsModal();
+  });
+  dom.settingsForm.addEventListener('submit', handleSaveSettings);
+  dom.resetSettingsBtn.addEventListener('click', handleResetDefaults);
+
+  dom.presetChips.forEach((chip) => {
+    chip.addEventListener('click', () => {
+      const preset = PRESETS[chip.dataset.preset];
+      if (!preset) return;
+      dom.settingFocus.value = String(preset.focus);
+      dom.settingShortBreak.value = String(preset.shortBreak);
+      dom.settingLongBreak.value = String(preset.longBreak);
+      dom.settingCycles.value = String(preset.cyclesBeforeLongBreak);
+      syncPresetChipHighlight();
     });
   });
-};
+
+  [dom.settingFocus, dom.settingShortBreak, dom.settingLongBreak, dom.settingCycles].forEach((input) => {
+    input.addEventListener('input', syncPresetChipHighlight);
+  });
+
+  // Global Keyboard Shortcuts
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape') {
+      if (!dom.settingsModal.hidden) {
+        closeSettingsModal();
+        return;
+      }
+      if (!dom.radioStationMenu.hidden) {
+        closeStationMenu();
+        return;
+      }
+    }
+
+    if (!dom.settingsModal.hidden) return;
+    if (e.metaKey || e.ctrlKey || e.altKey) return;
+
+    const target = e.target;
+    const isEditable =
+      target instanceof HTMLElement &&
+      (target.tagName === 'INPUT' ||
+        target.tagName === 'TEXTAREA' ||
+        target.tagName === 'SELECT' ||
+        target.isContentEditable);
+    if (isEditable) return;
+
+    if (e.code === 'Space') {
+      e.preventDefault();
+      toggleTimer();
+    } else if (e.key === 'r' || e.key === 'R') {
+      e.preventDefault();
+      resetTimer();
+    }
+  });
+}
+
+function init() {
+  // Initialize SVG progress ring dasharray
+  dom.progressCircle.style.strokeDasharray = String(RING_CIRCUMFERENCE);
+  dom.progressCircle.style.strokeDashoffset = '0';
+
+  state.totalSeconds = getModeDurationSeconds('focus');
+  state.remainingSeconds = state.totalSeconds;
+
+  renderStationMenu();
+  updateVolumeSliderFill();
+  renderDailyStats();
+  applyTranslations();
+  updateTimerDisplay();
+  bindEvents();
+}
+
+init();

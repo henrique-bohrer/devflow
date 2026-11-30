@@ -4,372 +4,307 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>DevFlow Pomodoro</title>
-  <script src="https://cdn.tailwindcss.com"></script>
-  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <meta name="description" content="DevFlow Pomodoro — Foco sem distração com timer personalizável, lista de tarefas integrada e rádio ambiente.">
+  <meta name="theme-color" content="#112820">
+  <title>25:00 — DevFlow Pomodoro</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Patrick+Hand&display=swap"
-    rel="stylesheet">
-  <link rel="stylesheet" href="css/all.min.css">
-  <link rel="stylesheet" href="style.css">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;600&display=swap" rel="stylesheet">
   <link rel="icon" type="image/png" href="icone.png">
-  <link rel="manifest" href="/manifest.json">
+  <link rel="stylesheet" href="style.css">
 </head>
 
-<body class="bg-slate-900 overflow-x-hidden">
+<body data-mode="focus">
+  <div class="ambient-glow" aria-hidden="true"></div>
 
-  <div id="device-selection-modal" class="fixed inset-0 bg-black/70 z-[100] flex items-center justify-center p-4">
-    <div class="bg-slate-800 p-8 rounded-2xl shadow-2xl border border-slate-700 text-center max-w-sm w-full">
-      <h2 class="text-2xl font-bold text-white mb-6">Como você está acessando?</h2>
-      <div class="flex justify-center gap-6">
-        <button id="select-desktop-btn"
-          class="flex flex-col items-center gap-3 p-6 rounded-lg bg-slate-700 hover:bg-indigo-600 transition-colors w-32">
-          <i class="fa-solid fa-desktop fa-3x"></i>
-          <span class="font-semibold">Computador</span>
+  <div class="app-shell">
+    <!-- HEADER -->
+    <header class="app-header">
+      <div class="brand">
+        <img src="icone.png" alt="Logo DevFlow" class="brand-logo" width="34" height="34">
+        <span class="brand-name">DevFlow</span>
+      </div>
+
+      <div class="header-actions">
+        <div class="stats-pill" id="daily-stats-pill" title="Progresso de hoje" data-i18n-title="stats_today_title">
+          <svg class="icon icon-sm stats-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M8.5 14.5A2.5 2.5 0 0 0 11 12c0-1.38-.5-2-1-3-1.072-2.143-.224-4.054 2-6 .5 2.5 2 4.9 4 6.5 2 1.6 3 3.5 3 5.5a7 7 0 1 1-14 0c0-1.153.433-2.294 1-3a2.5 2.5 0 0 0 2.5 2.5z" />
+          </svg>
+          <span id="daily-cycles-value">0</span>
+          <span class="stats-sep" aria-hidden="true">·</span>
+          <span id="daily-minutes-value">0m</span>
+        </div>
+
+        <button type="button" id="lang-toggle-btn" class="icon-pill-btn lang-btn" aria-label="Alternar idioma" data-i18n-aria="toggle_language">
+          <span class="lang-option" data-lang="pt">PT</span>
+          <span class="lang-divider" aria-hidden="true">/</span>
+          <span class="lang-option" data-lang="en">EN</span>
         </button>
-        <button id="select-mobile-btn"
-          class="flex flex-col items-center gap-3 p-6 rounded-lg bg-slate-700 hover:bg-indigo-600 transition-colors w-32">
-          <i class="fa-solid fa-mobile-screen-button fa-3x"></i>
-          <span class="font-semibold">Celular</span>
+
+        <button type="button" id="open-settings-btn" class="icon-btn" aria-label="Configurações" data-i18n-aria="settings_title" title="Configurações" data-i18n-title="settings_title">
+          <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z" />
+            <circle cx="12" cy="12" r="3" />
+          </svg>
         </button>
       </div>
-    </div>
-  </div>
+    </header>
 
-  <div id="loader" class="loader">
-    <div class="loader-content">
-      <img src="icone.png" alt="Logo DevFlow Pomodoro" class="loader-logo">
-      <h2 class="loader-title title-gradient">DevFlow Pomodoro</h2>
-      <h3 class="loader-subtitle">Seja bem-vindo(a)</h3>
-      <p id="loader-paragraph" class="loader-paragraph"></p>
-    </div>
-  </div>
+    <!-- MAIN COLUMN -->
+    <main class="main-content">
+      <!-- POMODORO CARD -->
+      <section class="card timer-card" aria-label="Timer Pomodoro" data-i18n-aria="aria_timer_section">
+        <div class="mode-switcher" role="tablist" aria-label="Modos do timer" data-i18n-aria="aria_mode_tabs">
+          <button type="button" class="mode-tab is-active" role="tab" aria-selected="true" data-mode="focus" data-i18n="mode_focus">Foco</button>
+          <button type="button" class="mode-tab" role="tab" aria-selected="false" data-mode="shortBreak" data-i18n="mode_short_break">Pausa Curta</button>
+          <button type="button" class="mode-tab" role="tab" aria-selected="false" data-mode="longBreak" data-i18n="mode_long_break">Descanso Longo</button>
+        </div>
 
-  <div id="user-session-display" class="fixed top-4 right-4 z-50 flex items-center gap-4">
-    <div class="relative">
-      <button id="profile-btn" class="w-10 h-10 bg-slate-700 rounded-full flex items-center justify-center text-white">
-        <i class="fa-solid fa-user"></i>
-      </button>
-      <div id="profile-dropdown" class="absolute top-12 right-0 bg-slate-700 rounded-lg shadow-lg p-2 w-48 hidden">
-        <!-- Dropdown content will be added by script.js -->
-      </div>
-    </div>
-  </div>
+        <!-- Active Focus Task Banner -->
+        <div id="active-task-banner" class="active-task-banner" hidden>
+          <span class="active-task-dot" aria-hidden="true"></span>
+          <span class="active-task-label" data-i18n="focusing_on">Focando em:</span>
+          <span id="active-task-title" class="active-task-title"></span>
+          <button type="button" id="complete-active-task-btn" class="active-task-check" title="Concluir tarefa" data-i18n-title="complete_task" aria-label="Concluir tarefa" data-i18n-aria="complete_task">
+            <svg class="icon icon-xs" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <polyline points="20 6 9 17 4 12" />
+            </svg>
+          </button>
+        </div>
 
-  <main class="flex-grow p-4 md:p-6 pb-32 flex items-center min-h-screen">
-    <div class="w-full max-w-md mx-auto flex flex-col items-center">
-      <header class="text-center mb-8 w-full">
-        <h1 class="text-3xl sm:text-4xl md:text-5xl font-bold title-gradient">DevFlow Pomodoro</h1>
-        <p class="text-slate-400 mt-2" data-i18n-key="slogan">Uma ferramenta simples para máxima produtividade.</p>
-      </header>
+        <!-- Circular Progress Timer -->
+        <div class="timer-ring-wrapper">
+          <svg class="timer-ring" viewBox="0 0 260 260" aria-hidden="true">
+            <circle class="timer-ring-track" cx="130" cy="130" r="118" />
+            <circle id="timer-progress-circle" class="timer-ring-progress" cx="130" cy="130" r="118" />
+          </svg>
 
-      <section id="pomodoro-section"
-        class="relative w-full bg-slate-800 p-4 sm:p-8 rounded-2xl shadow-2xl border border-slate-700">
-        <h2 id="current-mode-display"
-          class="text-xl sm:text-2xl font-semibold mb-4 text-center text-indigo-400 transition-colors duration-300"
-          data-i18n-key="focus_mode">Modo
-          Foco</h2>
-        <div id="timer-display" class="text-6xl sm:text-7xl md:text-8xl font-extrabold text-center my-6 text-slate-100">
-          25:00</div>
-
-        <div class="my-6">
-          <div class="flex items-center justify-center space-x-4">
-            <button id="prev-preset-btn" class="preset-nav-btn"><i class="fa-solid fa-chevron-left"></i></button>
-            <div id="preset-display" class="preset-display" data-i18n-key="preset_default"></div>
-            <button id="next-preset-btn" class="preset-nav-btn"><i class="fa-solid fa-chevron-right"></i></button>
+          <div class="timer-readout">
+            <span id="mode-status-label" class="timer-mode-label" data-i18n="status_focus">Modo Foco</span>
+            <time id="timer-display" class="timer-digits" aria-live="off">25:00</time>
+            <div id="cycle-dots" class="cycle-dots" aria-label="Progresso dos ciclos" data-i18n-aria="aria_cycle_progress"></div>
           </div>
         </div>
 
-        <div class="grid grid-cols-3 gap-3 mb-6">
-          <button id="focus-mode-btn" data-mode="focus"
-            class="pomodoro-mode-btn flex-1 py-2 px-3 rounded-lg font-semibold" data-i18n-key="focus_mode">Foco</button>
-          <button id="short-break-mode-btn" data-mode="shortBreak"
-            class="pomodoro-mode-btn flex-1 py-2 px-3 rounded-lg font-semibold"
-            data-i18n-key="short_break">Pausa</button>
-          <button id="long-break-mode-btn" data-mode="longBreak"
-            class="pomodoro-mode-btn flex-1 py-2 px-3 rounded-lg font-semibold"
-            data-i18n-key="long_break">Descanso</button>
+        <!-- Timer Controls -->
+        <div class="timer-controls">
+          <button type="button" id="reset-timer-btn" class="control-secondary-btn" title="Resetar (R)" data-i18n-title="reset_tooltip" aria-label="Resetar" data-i18n-aria="reset_tooltip">
+            <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8" />
+              <path d="M3 3v5h5" />
+            </svg>
+          </button>
+
+          <button type="button" id="toggle-timer-btn" class="control-primary-btn">
+            <span id="toggle-timer-icon" class="btn-icon-slot" aria-hidden="true">
+              <svg class="icon" viewBox="0 0 24 24" fill="currentColor">
+                <polygon points="6 4 20 12 6 20 6 4" />
+              </svg>
+            </span>
+            <span id="toggle-timer-label" data-i18n="start">Iniciar</span>
+          </button>
+
+          <button type="button" id="skip-timer-btn" class="control-secondary-btn" title="Pular etapa" data-i18n-title="skip_tooltip" aria-label="Pular etapa" data-i18n-aria="skip_tooltip">
+            <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <polygon points="5 4 15 12 5 20 5 4" />
+              <line x1="19" y1="5" x2="19" y2="19" />
+            </svg>
+          </button>
         </div>
 
-        <div class="flex justify-center space-x-4">
-          <button id="start-timer-btn"
-            class="btn py-3 px-8 bg-indigo-600 hover:bg-indigo-700 text-white font-semibold rounded-lg shadow-md hover:shadow-lg transition-all duration-200"
-            data-i18n-key="start">Iniciar</button>
-          <button id="pause-timer-btn"
-            class="btn py-3 px-8 bg-slate-500 hover:bg-slate-600 text-white font-semibold rounded-lg shadow-md hover:shadow-lg transition-all duration-200 hidden"
-            data-i18n-key="pause">Pausar</button>
-          <button id="reset-timer-btn"
-            class="btn h-12 w-12 bg-red-500 hover:bg-red-600 text-white font-semibold rounded-full shadow-md hover:shadow-lg transition-all duration-200 flex items-center justify-center"><i
-              class="fa-solid fa-sync"></i></button>
-        </div>
-
-        <div class="mt-6 text-center">
-          <p class="text-sm text-slate-400" data-i18n-id="cycles-completed-text">
-            <span data-i18n-key="cycles_completed">Ciclos Completos:</span>
-            <span id="cycles-count-display">0</span>
-          </p>
-        </div>
+        <p class="shortcuts-hint" aria-hidden="true">
+          <kbd>Space</kbd> <span data-i18n="shortcut_start_pause">iniciar / pausar</span>
+          <span class="hint-dot">·</span>
+          <kbd>R</kbd> <span data-i18n="shortcut_reset">resetar</span>
+        </p>
       </section>
 
-      <div class="text-center mt-12 w-full">
-        <button id="pix-donation-btn" class="text-sm text-indigo-400 hover:underline"
-          data-i18n-key="support_with_pix">Apoiar com PIX</button>
-      </div>
-
-      <footer class="text-center py-6 w-full">
-        <p class="text-sm text-slate-400">&copy; <span id="current-year"></span> <span
-            data-i18n-key="copyright">DevFlow</span></p>
-      </footer>
-    </div>
-  </main>
-
-  <button id="toggle-agenda-btn"
-    class="btn fixed bottom-24 right-4 h-16 w-16 bg-indigo-600 rounded-full shadow-lg flex items-center justify-center text-white transform hover:scale-110 transition-transform duration-200 z-50">
-    <i class="fa-solid fa-calendar-days fa-2x"></i>
-  </button>
-
-  <div id="agenda-modal" class="fixed inset-0 bg-black/60 backdrop-blur-sm z-50 items-center justify-center hidden">
-    <div
-      class="bg-white w-full max-w-4xl h-[80vh] rounded-2xl shadow-2xl p-6 sm:p-8 flex flex-col md:flex-row gap-6 sm:gap-8">
-      <div class="w-full md:w-1/3 flex flex-col border-r border-gray-200 pr-6">
-        <h3 class="text-2xl font-bold text-gray-800 mb-4" data-i18n-key="upcoming_events">Próximos Eventos</h3>
-        <div id="upcoming-events-list" class="flex-grow overflow-y-auto space-y-3 pr-2 custom-scrollbar">
-          <p class="text-gray-400" data-i18n-key="no_upcoming_events">Nenhum evento futuro. Adicione um!</p>
+      <!-- TASKS CARD -->
+      <section class="card tasks-card" aria-label="Tarefas" data-i18n-aria="tasks_title">
+        <div class="tasks-header">
+          <div class="tasks-title-group">
+            <h2 class="tasks-heading" data-i18n="tasks_title">Tarefas</h2>
+            <span id="tasks-counter" class="tasks-counter">0/0</span>
+          </div>
+          <button type="button" id="clear-completed-btn" class="text-action-btn" data-i18n="clear_completed" hidden>Limpar concluídas</button>
         </div>
-        <button id="add-new-event-btn"
-          class="btn w-full mt-4 py-3 bg-indigo-600 hover:bg-indigo-700 text-white font-semibold rounded-lg shadow-md hover:shadow-lg transition-all duration-200"
-          data-i18n-key="add_event">
-          <i class="fa-solid fa-plus mr-2"></i>Adicionar Evento
+
+        <form id="task-form" class="task-form" autocomplete="off">
+          <input
+            type="text"
+            id="task-input"
+            class="task-input"
+            maxlength="120"
+            placeholder="No que você vai focar agora?"
+            data-i18n-placeholder="task_placeholder"
+            aria-label="Nova tarefa"
+            data-i18n-aria="add_task"
+          >
+          <button type="submit" class="task-add-btn" aria-label="Adicionar tarefa" data-i18n-aria="add_task">
+            <svg class="icon icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <line x1="12" y1="5" x2="12" y2="19" />
+              <line x1="5" y1="12" x2="19" y2="12" />
+            </svg>
+          </button>
+        </form>
+
+        <ul id="task-list" class="task-list"></ul>
+
+        <div id="tasks-empty" class="tasks-empty">
+          <svg class="icon empty-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <circle cx="12" cy="12" r="9" />
+            <path d="m9 12 2 2 4-4" />
+          </svg>
+          <p data-i18n="tasks_empty">Adicione tarefas e clique em uma para colocá-la em foco.</p>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- FLOATING PILL RADIO PLAYER -->
+  <aside class="radio-pill" aria-label="Player de rádio ambiente" data-i18n-aria="aria_radio_player">
+    <div class="radio-controls">
+      <button type="button" id="radio-prev-btn" class="radio-icon-btn" title="Estação anterior" data-i18n-title="radio_prev" aria-label="Estação anterior" data-i18n-aria="radio_prev">
+        <svg class="icon icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <polygon points="19 20 9 12 19 4 19 20" />
+          <line x1="5" y1="19" x2="5" y2="5" />
+        </svg>
+      </button>
+
+      <button type="button" id="radio-play-btn" class="radio-play-btn" title="Tocar / Pausar rádio" data-i18n-title="radio_play_pause" aria-label="Tocar ou pausar rádio" data-i18n-aria="radio_play_pause">
+        <span id="radio-play-icon" aria-hidden="true">
+          <svg class="icon icon-sm" viewBox="0 0 24 24" fill="currentColor">
+            <polygon points="6 4 20 12 6 20 6 4" />
+          </svg>
+        </span>
+      </button>
+
+      <button type="button" id="radio-next-btn" class="radio-icon-btn" title="Próxima estação" data-i18n-title="radio_next" aria-label="Próxima estação" data-i18n-aria="radio_next">
+        <svg class="icon icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <polygon points="5 4 15 12 5 20 5 4" />
+          <line x1="19" y1="5" x2="19" y2="19" />
+        </svg>
+      </button>
+    </div>
+
+    <div class="radio-station">
+      <button type="button" id="radio-station-btn" class="radio-station-btn" aria-haspopup="listbox" aria-expanded="false" aria-label="Escolher estação" data-i18n-aria="aria_choose_station">
+        <span id="radio-station-name" class="radio-station-name">Lo-Fi Beats</span>
+        <svg class="icon icon-xs radio-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <polyline points="18 15 12 9 6 15" />
+        </svg>
+      </button>
+      <div id="radio-station-menu" class="radio-station-menu" role="listbox" hidden></div>
+      <div class="radio-status-row">
+        <span id="radio-status-dot" class="radio-status-dot" aria-hidden="true"></span>
+        <span id="radio-status-text" class="radio-status-text" data-i18n="radio_ready">Rádio ambiente</span>
+      </div>
+    </div>
+
+    <div class="radio-volume">
+      <button type="button" id="radio-mute-btn" class="radio-icon-btn" title="Silenciar" data-i18n-title="radio_mute" aria-label="Silenciar" data-i18n-aria="radio_mute">
+        <svg id="radio-volume-icon" class="icon icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5" />
+          <path d="M15.54 8.46a5 5 0 0 1 0 7.07" />
+          <path d="M19.07 4.93a10 10 0 0 1 0 14.14" />
+        </svg>
+      </button>
+      <input type="range" id="radio-volume-slider" class="volume-slider" min="0" max="100" value="50" aria-label="Volume da rádio" data-i18n-aria="aria_radio_volume">
+    </div>
+  </aside>
+
+  <!-- SETTINGS MODAL -->
+  <div id="settings-modal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="settings-modal-title" hidden>
+    <div class="modal-panel">
+      <div class="modal-header">
+        <h2 id="settings-modal-title" class="modal-title" data-i18n="settings_title">Configurações</h2>
+        <button type="button" id="close-settings-btn" class="icon-btn" aria-label="Fechar" data-i18n-aria="close">
+          <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <line x1="18" y1="6" x2="6" y2="18" />
+            <line x1="6" y1="6" x2="18" y2="18" />
+          </svg>
         </button>
       </div>
 
-      <div id="agenda-paper" class="w-full md:w-2/3 h-full flex flex-col">
-        <div class="flex justify-between items-center mb-4">
-          <h3 id="agenda-title" class="text-3xl font-bold text-gray-700" style="font-family: 'Patrick Hand', cursive;"
-            data-i18n-key="select_event">
-            Selecione um evento</h3>
-          <div class="flex items-center gap-4">
-            <button id="save-agenda-btn"
-              class="btn py-2 px-4 bg-green-500 hover:bg-green-600 text-white font-semibold rounded-lg shadow-md hidden"
-              data-i18n-key="save">Salvar</button>
-            <button id="close-agenda-btn" class="text-gray-500 hover:text-gray-800">
-              <i class="fa-solid fa-times fa-2x"></i>
+      <form id="settings-form" class="modal-body">
+        <div class="settings-section">
+          <span class="settings-label" data-i18n="quick_presets">Presets rápidos</span>
+          <div class="preset-chips">
+            <button type="button" class="preset-chip" data-preset="default">
+              <strong data-i18n="preset_default_name">Padrão</strong>
+              <span>25 · 5 · 15</span>
+            </button>
+            <button type="button" class="preset-chip" data-preset="intense">
+              <strong data-i18n="preset_intense_name">Intenso</strong>
+              <span>30 · 5 · 15</span>
+            </button>
+            <button type="button" class="preset-chip" data-preset="long">
+              <strong data-i18n="preset_long_name">Profundo</strong>
+              <span>50 · 10 · 20</span>
             </button>
           </div>
         </div>
-        <textarea id="agenda-input"
-          class="w-full flex-grow bg-transparent text-gray-800 focus:outline-none resize-none p-2 overflow-y-auto custom-scrollbar"
-          style="font-family: 'Patrick Hand', cursive;" placeholder="As tarefas do evento selecionado aparecerão aqui."
-          data-i18n-key="event_placeholder"></textarea>
-      </div>
-    </div>
-  </div>
 
-
-  <div id="event-editor-modal"
-    class="fixed inset-0 bg-black/60 backdrop-blur-sm z-[60] items-center justify-center hidden">
-    <div class="bg-slate-800 w-full max-w-2xl rounded-2xl shadow-2xl p-8 border border-slate-700">
-      <form id="event-editor-form">
-        <input type="hidden" id="event-id">
-        <h3 id="event-editor-title" class="text-2xl font-bold text-white mb-6" data-i18n-key="add_new_event">Adicionar
-          Novo Evento</h3>
-        <div class="mb-4">
-          <label for="event-title-input" class="block text-sm font-medium text-slate-300 mb-2"
-            data-i18n-key="event_title_label">Título do Evento</label>
-          <input type="text" id="event-title-input" placeholder="Ex: Prova de Cálculo"
-            data-i18n-key="event_title_placeholder"
-            class="w-full p-3 bg-slate-700 rounded-lg border border-slate-600 focus:ring-2 focus:ring-indigo-500 focus:outline-none"
-            required>
-        </div>
-        <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
-          <div class="mb-4">
-            <label for="event-date-input" class="block text-sm font-medium text-slate-300 mb-2"
-              data-i18n-key="event_date_label">Data do Evento</label>
-            <input type="date" id="event-date-input"
-              class="w-full p-3 bg-slate-700 rounded-lg border border-slate-600 focus:ring-2 focus:ring-indigo-500 focus:outline-none">
-          </div>
-          <div class="mb-4">
-            <label for="event-tasks-input" class="block text-sm font-medium text-slate-300 mb-2"
-              data-i18n-key="event_tasks_label">Tarefas /
-              Anotações</label>
-            <textarea id="event-tasks-input" rows="10"
-              placeholder="- Estudar capítulo 3&#10;- Fazer lista de exercícios" data-i18n-key="event_tasks_placeholder"
-              class="w-full p-3 bg-slate-700 rounded-lg border border-slate-600 focus:ring-2 focus:ring-indigo-500 focus:outline-none resize-none custom-scrollbar"></textarea>
+        <div class="settings-section">
+          <span class="settings-label" data-i18n="custom_durations">Duração (minutos)</span>
+          <div class="duration-grid">
+            <label class="field">
+              <span data-i18n="mode_focus">Foco</span>
+              <input type="number" id="setting-focus" min="1" max="120" required>
+            </label>
+            <label class="field">
+              <span data-i18n="mode_short_break">Pausa Curta</span>
+              <input type="number" id="setting-short-break" min="1" max="60" required>
+            </label>
+            <label class="field">
+              <span data-i18n="mode_long_break">Descanso Longo</span>
+              <input type="number" id="setting-long-break" min="1" max="90" required>
+            </label>
+            <label class="field">
+              <span data-i18n="cycles_until_long">Ciclos / descanso</span>
+              <input type="number" id="setting-cycles" min="1" max="8" required>
+            </label>
           </div>
         </div>
-        <div class="flex justify-end gap-4 mt-6">
-          <button type="button" id="cancel-event-editor-btn"
-            class="btn py-2 px-6 bg-slate-600 hover:bg-slate-500 text-white font-semibold rounded-lg"
-            data-i18n-key="cancel">Cancelar</button>
-          <button type="submit"
-            class="btn py-2 px-6 bg-indigo-600 hover:bg-indigo-700 text-white font-semibold rounded-lg"
-            data-i18n-key="save">Salvar</button>
+
+        <div class="settings-section">
+          <span class="settings-label" data-i18n="preferences">Preferências</span>
+          <div class="toggle-list">
+            <label class="toggle-row">
+              <span data-i18n="pref_auto_start">Iniciar próxima etapa automaticamente</span>
+              <input type="checkbox" id="setting-auto-start" class="switch-input">
+              <span class="switch-track" aria-hidden="true"></span>
+            </label>
+            <label class="toggle-row">
+              <span data-i18n="pref_sounds">Sons de notificação e pré-aviso (10s)</span>
+              <input type="checkbox" id="setting-sounds" class="switch-input">
+              <span class="switch-track" aria-hidden="true"></span>
+            </label>
+            <label class="toggle-row">
+              <span data-i18n="pref_duck_volume">Suavizar volume da rádio nas pausas</span>
+              <input type="checkbox" id="setting-duck-volume" class="switch-input">
+              <span class="switch-track" aria-hidden="true"></span>
+            </label>
+          </div>
+        </div>
+
+        <div class="modal-footer">
+          <button type="button" id="reset-settings-btn" class="btn-ghost" data-i18n="restore_defaults">Restaurar padrão</button>
+          <button type="submit" class="btn-solid" data-i18n="save">Salvar</button>
         </div>
       </form>
     </div>
   </div>
 
-  <footer id="footer-music-player"
-    class="fixed bottom-0 left-0 w-full bg-slate-900/70 backdrop-blur-xl border-t border-slate-800 z-50">
-    <div class="max-w-xl mx-auto p-3 sm:p-4 flex flex-col sm:flex-row items-center justify-between gap-3 sm:gap-4">
-      <div class="w-full sm:w-auto flex items-center justify-between">
-        <div class="flex items-center gap-4 flex-shrink-0">
-          <button id="player-prev-btn"
-            class="w-10 h-10 flex items-center justify-center text-slate-400 hover:text-white transition-colors">
-            <i class="fa-solid fa-backward-step fa-lg"></i></button>
-          <button id="player-play-pause-btn"
-            class="btn w-12 h-12 flex items-center justify-center rounded-full bg-indigo-600 text-white shadow-lg transform hover:scale-105 transition-transform">
-            <span id="play-pause-icon-container">
-              <i class="fa-solid fa-play fa-lg"></i>
-            </span>
-          </button>
-          <button id="player-next-btn"
-            class="w-10 h-10 flex items-center justify-center text-slate-400 hover:text-white transition-colors">
-            <i class="fa-solid fa-forward-step fa-lg"></i></button>
-          <select id="music-category-select"
-            class="bg-slate-700 text-white text-sm rounded-md p-1 border border-slate-600 focus:ring-2 focus:ring-indigo-500 focus:outline-none">
-          </select>
-          <button id="player-search-btn"
-            class="w-10 h-10 flex items-center justify-center text-slate-400 hover:text-white transition-colors" title="Pesquisar Gênero">
-            <i class="fa-solid fa-magnifying-glass fa-lg"></i></button>
-        </div>
-        <button id="toggle-volume-btn"
-          class="w-10 h-10 flex sm:hidden items-center justify-center text-slate-400 hover:text-white transition-colors">
-          <i class="fa-solid fa-volume-high"></i>
-        </button>
-      </div>
-      <div class="w-full flex-grow flex flex-col items-center gap-1.5">
-        <p id="player-current-track-name" class="font-semibold text-sm truncate text-center">Rádio Lo-Fi</p>
-        <div id="volume-control-container"
-          class="w-full max-w-xs items-center gap-2 flex-shrink-0 relative hidden sm:flex">
-          <i class="fa-solid fa-volume-low text-slate-500"></i>
-          <span id="volume-tooltip" class="volume-tooltip">80%</span>
-          <input type="range" id="player-volume-slider" value="80" class="w-full player-slider">
-        </div>
-      </div>
-    </div>
-  </footer>
+  <!-- TOAST FEEDBACK -->
+  <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
 
-  <div id="auth-modal"
-    class="auth-modal-container fixed inset-0 bg-black/60 backdrop-blur-sm flex items-center justify-center p-4 z-[60]">
-    <div class="w-full max-w-sm bg-slate-800 p-8 rounded-2xl shadow-2xl border border-slate-700 relative">
-      <button id="close-auth-modal-btn"
-        class="absolute top-4 right-4 h-8 w-8 rounded-full hover:bg-slate-700 text-slate-400 flex items-center justify-center transition-colors"><i
-          class="fa-solid fa-times"></i></button>
-      <div id="login-view">
-        <h3 class="text-2xl font-bold text-slate-100 mb-6" data-i18n-key="login_title">Login</h3>
-        <form id="login-form">
-          <input type="email" id="login-email" placeholder="E-mail" data-i18n-key="email_placeholder"
-            class="w-full p-3 mb-4 bg-slate-700 rounded-lg border border-slate-600 focus:ring-2 focus:ring-indigo-500 focus:outline-none">
-          <input type="password" id="login-password" placeholder="Senha" data-i18n-key="password_placeholder"
-            class="w-full p-3 mb-6 bg-slate-700 rounded-lg border border-slate-600 focus:ring-2 focus:ring-indigo-500 focus:outline-none">
-          <button type="submit" class="btn w-full py-3 bg-indigo-600 text-white font-semibold rounded-lg"
-            data-i18n-key="login_button">Entrar</button>
-        </form>
-        <p class="text-center text-sm text-slate-400 mt-4" data-i18n-key="no_account">Não tem uma conta? <button
-            id="show-register-btn" class="font-semibold text-indigo-400 hover:underline"
-            data-i18n-key="register_link">Registre-se</button></p>
-      </div>
-      <div id="register-view" class="hidden">
-        <h3 class="text-2xl font-bold text-slate-100 mb-6" data-i18n-key="register_title">Registro</h3>
-        <form id="register-form">
-          <input type="email" id="register-email" placeholder="E-mail" data-i18n-key="email_placeholder"
-            class="w-full p-3 mb-4 bg-slate-700 rounded-lg border border-slate-600 focus:ring-2 focus:ring-indigo-500 focus:outline-none">
-          <input type="password" id="register-password" placeholder="Senha" data-i18n-key="password_placeholder"
-            class="w-full p-3 mb-4 bg-slate-700 rounded-lg border border-slate-600 focus:ring-2 focus:ring-indigo-500 focus:outline-none">
-          <input type="password" id="register-password-confirm" placeholder="Confirmar Senha"
-            data-i18n-key="confirm_password_placeholder"
-            class="w-full p-3 mb-6 bg-slate-700 rounded-lg border border-slate-600 focus:ring-2 focus:ring-indigo-500 focus:outline-none">
-          <button type="submit" class="btn w-full py-3 bg-indigo-600 text-white font-semibold rounded-lg"
-            data-i18n-key="register_button">Criar
-            Conta</button>
-        </form>
-        <p class="text-center text-sm text-slate-400 mt-4" data-i18n-key="has_account">Já tem uma conta? <button
-            id="show-login-btn" class="font-semibold text-indigo-400 hover:underline" data-i18n-key="login_link">Faça
-            login</button></p>
-      </div>
-    </div>
-  </div>
+  <!-- AUDIO ELEMENTS -->
+  <audio id="radio-audio" preload="none"></audio>
+  <audio id="alarm-sound" src="short-alarm-clock.mp3" preload="auto"></audio>
+  <audio id="tick-sound" src="tic-tac.mp3" preload="auto"></audio>
 
-  <audio id="local-audio-player" preload="none"></audio>
-  <audio id="notification-sound" src="short-alarm-clock.mp3" preload="auto"></audio>
-  <audio id="break-notification-sound" src="tic-tac.mp3" preload="auto"></audio>
-  <audio id="warning-sound" src="tic-tac.mp3" preload="auto"></audio>
-
-  <div id="pix-modal"
-    class="auth-modal-container fixed inset-0 bg-black/60 backdrop-blur-sm flex items-center justify-center p-4 z-[60]">
-    <div class="w-full max-w-sm bg-slate-800 p-8 rounded-2xl shadow-2xl border border-slate-700 relative text-center">
-      <button id="close-pix-modal-btn"
-        class="absolute top-4 right-4 h-8 w-8 rounded-full hover:bg-slate-700 text-slate-400 flex items-center justify-center transition-colors">
-        <i class="fa-solid fa-times"></i>
-      </button>
-      <h3 class="text-2xl font-bold text-slate-100 mb-4">Apoie o Projeto</h3>
-      <p class="text-slate-400 mb-6">Se esta ferramenta te ajudou, considere fazer uma doação via PIX.</p>
-      <img src="qrcode-pix.png" alt="QR Code PIX" class="w-48 h-48 mx-auto rounded-lg bg-white p-2">
-      <p class="text-slate-400 mt-6 mb-2 text-sm">Ou copie a chave:</p>
-      <div class="flex items-center bg-slate-700 rounded-lg p-2">
-        <span id="pix-key"
-          class="text-indigo-400 font-mono text-sm truncate flex-grow text-left">e64fbe84-76bc-4a3f-9d17-cd03ff3d7fa9</span>
-        <button id="copy-pix-key-btn"
-          class="btn bg-indigo-600 text-white font-semibold rounded-lg px-4 py-2 ml-4 flex-shrink-0">Copiar</button>
-      </div>
-    </div>
-  </div>
-  <div id="social-links-container" class="fixed bottom-44 right-9 flex flex-col items-center space-y-4"></div>
-
-  <div id="ranking-modal" class="fixed inset-0 bg-black/60 backdrop-blur-sm z-[60] items-center justify-center hidden">
-    <div class="bg-slate-800 w-full max-w-2xl rounded-2xl shadow-2xl p-8 border border-slate-700">
-      <div class="flex justify-between items-center mb-6">
-        <h3 class="text-2xl font-bold text-white" data-i18n-key="ranking">Ranking</h3>
-        <button id="close-ranking-btn" class="text-gray-400 hover:text-white">
-          <i class="fa-solid fa-times fa-2x"></i>
-        </button>
-      </div>
-      <div id="ranking-list" class="space-y-4">
-        <!-- Ranking data will be populated here -->
-      </div>
-    </div>
-  </div>
-
-
-  <!-- Music Search Modal -->
-  <div id="music-search-modal" class="fixed inset-0 bg-black/60 backdrop-blur-sm z-[70] items-center justify-center hidden">
-    <div class="bg-slate-800 w-full max-w-lg rounded-2xl shadow-2xl p-6 sm:p-8 border border-slate-700 flex flex-col max-h-[90vh]">
-      <div class="flex justify-between items-center mb-4">
-        <h3 class="text-2xl font-bold text-white">Pesquisar Gênero Musical</h3>
-        <button id="close-music-search-btn" class="text-gray-400 hover:text-white">
-          <i class="fa-solid fa-times fa-2x"></i>
-        </button>
-      </div>
-
-      <div class="mb-4">
-        <label for="genre-search-input" class="block text-sm font-medium text-slate-300 mb-2">Gênero de Música</label>
-        <div class="flex gap-2">
-          <input type="text" id="genre-search-input" placeholder="Ex: Rock, Jazz, Lo-Fi" class="flex-grow p-3 bg-slate-700 rounded-lg border border-slate-600 focus:ring-2 focus:ring-indigo-500 focus:outline-none text-white">
-          <button id="search-genre-btn" class="btn bg-indigo-600 hover:bg-indigo-700 text-white font-semibold rounded-lg px-4"><i class="fa-solid fa-search"></i></button>
-        </div>
-      </div>
-
-      <div id="ai-artists-container" class="mb-4 hidden flex-grow overflow-y-auto custom-scrollbar">
-        <p class="text-sm text-indigo-400 mb-2 font-semibold">Cantores/Bandas sugeridos (IA):</p>
-        <ul id="ai-artists-list" class="space-y-2 text-slate-300">
-        </ul>
-      </div>
-
-      <div id="exclude-artist-container" class="mb-6 hidden">
-        <label for="exclude-artist-input" class="block text-sm font-medium text-slate-300 mb-2">Restrições</label>
-        <input type="text" id="exclude-artist-input" placeholder="Quer incluir um cantor/banda que não queira escutar?" class="w-full p-3 bg-slate-700 rounded-lg border border-slate-600 focus:ring-2 focus:ring-indigo-500 focus:outline-none text-white">
-      </div>
-
-      <div class="flex justify-end mt-auto pt-4 border-t border-slate-700 hidden" id="confirm-genre-container">
-        <button id="confirm-genre-btn" class="btn py-2 px-6 bg-green-600 hover:bg-green-700 text-white font-semibold rounded-lg w-full">Tocar Rádio deste Gênero</button>
-      </div>
-    </div>
-  </div>
-
-  <script src="i18n.js"></script>
-  <script src="script.js"></script>
+  <script type="module" src="script.js"></script>
 </body>
 
 </html>

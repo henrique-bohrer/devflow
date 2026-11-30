@@ -1,105 +1,53 @@
-DevFlow Pomodoro
-Uma ferramenta de produtividade elegante e minimalista, projetada para ajudar desenvolvedores e estudantes a manter o foco e gerenciar suas tarefas utilizando a técnica Pomodoro. O projeto combina um timer personalizável com uma rádio Lo-Fi integrada e um sistema de gerenciamento de tarefas com salvamento na nuvem.
+# DevFlow Pomodoro
 
-✨ Funcionalidades Principais
-Timer Pomodoro Completo:
+Uma ferramenta de foco minimalista e sem fricção, construída com **HTML, CSS e JavaScript ES6 puro** (sem dependências ou etapa de build). Combina um timer Pomodoro preciso com lista de tarefas integrada ao foco e rádio ambiente curada — tudo funcionando instantaneamente no navegador (*local-first*).
 
-Modos de Trabalho: Alterne entre os ciclos de Foco, Pausa Curta e Descanso Longo.
+**Demo online:** https://devflow-pomodoro.netlify.app/
 
-Ciclos Predefinidos: Escolha entre diferentes configurações de tempo (Padrão, Intenso, Longo) através de um seletor animado.
+## ✨ Funcionalidades
 
-Controles Intuitivos: Inicie, pause e resete os ciclos com facilidade.
+- **Timer Pomodoro preciso:** contagem baseada em timestamp (sem drift quando a aba fica em segundo plano), anel de progresso circular, troca livre entre **Foco**, **Pausa Curta** e **Descanso Longo**, indicador visual de ciclos e botão para pular etapa.
+- **Configurações flexíveis:** presets rápidos (`25/5`, `30/5`, `50/10`), tempos personalizados, toggle de auto-início entre etapas, sons de notificação (com pré-aviso de 10s) e suavização automática de volume nas pausas.
+- **Tarefas integradas ao foco:** adicione, conclua e fixe uma tarefa como *"Em foco"* para destacá-la diretamente no timer — tudo salvo automaticamente em `localStorage`.
+- **Rádio ambiente curada:** player flutuante com 5 estações focadas em concentração (*Lo-Fi Beats, Chill & Groove, Jazz Instrumental, Synthwave e Deep Ambient*), sem autoplay forçado e com atenuação proporcional nas pausas respeitando o volume escolhido.
+- **Estatísticas diárias locais:** acompanha ciclos e tempo focado no dia atual.
+- **Bilíngue (PT / EN):** alternância instantânea no cabeçalho com 100% da interface traduzida.
+- **Atalhos de teclado:** `Space` para iniciar/pausar, `R` para resetar e `Esc` para fechar modais.
 
-Lista de Tarefas Inteligente:
+## 🛠️ Tecnologias
 
-Login de Usuário: Crie uma conta e faça login para que suas tarefas sejam salvas de forma segura no banco de dados.
+- **HTML5** semântico com ícones **SVG inline**
+- **CSS3** com design tokens (paleta *Verde Floresta · Creme · Tomate* adaptável por modo)
+- **JavaScript ES6 Modules** (`type="module"`) + `localStorage`
 
-Modo Convidado: Se preferir não criar uma conta, as tarefas são salvas localmente no seu navegador (localStorage).
+## 🚀 Como rodar localmente
 
-Gerenciamento Completo: Adicione, marque como concluída e delete tarefas em um painel lateral elegante.
+Por usar módulos ES6 (`type="module"`), abra o projeto por um servidor HTTP local simples:
 
-Experiência Imersiva:
+```bash
+# Com Node.js
+npx serve .
 
-Rádio Lo-Fi Integrada: Uma estação de rádio contínua para ajudar na concentração, com controle de volume inteligente que se ajusta ao modo do timer.
+# Ou com Python
+python -m http.server 8000
+```
 
-Notificações Sonoras: Alertas sonoros customizados para o fim dos ciclos de foco e pausa, além de um pré-aviso 10 segundos antes do término.
+Depois acesse `http://localhost:8000` (ou a porta exibida pelo `serve`).
 
-Interface Moderna: Um design escuro, com animações suaves e foco total na experiência do usuário.
+## 📁 Estrutura de Arquivos
 
-🚀 Tecnologias Utilizadas
-Frontend:
-
-HTML5
-
-CSS3 (com Tailwind CSS para estilização rápida)
-
-JavaScript (ES6+)
-
-Backend:
-
-PHP 8+
-
-MySQL (utilizado através do XAMPP)
-
-Ferramentas:
-
-Font Awesome (para ícones)
-
-Google Fonts (fonte "Inter")
-
-⚙️ Configuração do Ambiente Local
-Para rodar este projeto em sua máquina local, você precisará de um ambiente de servidor que suporte PHP e MySQL. A forma mais fácil de conseguir isso é com o XAMPP.
-
-Pré-requisitos
-XAMPP instalado (que inclui Apache, MySQL e PHP).
-
-Um editor de código como o Visual Studio Code.
-
-Passo a Passo da Instalação
-Clone o Repositório:
-
-git clone https://github.com/henrique-bohrer/devflow.git
-
-Ou simplesmente baixe e extraia os arquivos do projeto.
-
-Mova os Arquivos:
-
-Mova a pasta inteira do projeto para dentro do diretório htdocs da sua instalação do XAMPP. (Ex: C:/xampp/htdocs/devflow-pomodoro)
-
-Inicie o XAMPP:
-
-Abra o painel de controle do XAMPP e inicie os módulos Apache e MySQL.
-
-Crie o Banco de Dados:
-
-Clique no botão "Admin" na linha do MySQL para abrir o phpMyAdmin.
-
-Clique na aba "SQL".
-
-Copie e cole o código do arquivo database_setup.sql (disponível no repositório) e clique em "Executar". Isso irá criar o banco de dados devflow_pomodoro e as tabelas users e tasks.
-
-Acesse o Projeto:
-
-Abra seu navegador e acesse: https://devflow-pomodoro.netlify.app/
-
-O projeto agora deve estar funcionando completamente em sua máquina local!
-
-📁 Estrutura de Arquivos
+```text
 /
-|-- api/
-|   |-- db.php             # Configuração da conexão com o banco de dados
-|   |-- auth.php           # Lógica de registro, login e sessão
-|   |-- tasks.php          # API para gerenciar as tarefas (CRUD)
-|-- css/
-|   |-- all.min.css        # Biblioteca Font Awesome
-|-- webfonts/
-|   |-- ...                # Fontes do Font Awesome
-|-- index.html             # Estrutura principal da aplicação
-|-- script.js              # Toda a lógica do frontend
-|-- style.css              # Estilos personalizados e animações
-|-- short-alarm-clock.mp3  # Som de alarme para o fim do foco
-|-- tic-tac.mp3            # Som de aviso e de fim de pausa
-|-- README.md              # Este arquivo
+├── index.html             # Estrutura semântica e modais
+├── style.css              # Design system, temas por modo e layout responsivo
+├── script.js              # Engine do timer, tarefas, configurações e rádio
+├── i18n.js                # Traduções PT / EN
+├── icone.png              # Mascote e favicon
+├── short-alarm-clock.mp3  # Alerta de fim de foco
+├── tic-tac.mp3            # Pré-aviso de 10s e fim de pausa
+└── README.md
+```
 
-📄 Licença
-Este projeto é de código aberto e está disponível para uso e modificação.
+## 📄 Licença
+
+Código aberto para uso e modificação.
