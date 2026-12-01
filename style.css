@@ -410,6 +410,83 @@ select:focus-visible {
   justify-content: center;
 }
 
+/* Guided Breathing Halo */
+.breath-halo {
+  position: absolute;
+  inset: -6px;
+  border-radius: 50%;
+  background: radial-gradient(circle, var(--accent-soft) 0%, transparent 72%);
+  border: 1.5px solid color-mix(in srgb, var(--accent) 40%, transparent);
+  opacity: 0;
+  transform: scale(0.92);
+  pointer-events: none;
+  transition: transform 3.8s ease-in-out, opacity 600ms var(--ease-out);
+}
+
+body.is-breathing .breath-halo {
+  opacity: 0.9;
+}
+
+body.is-breathing[data-breath="inhale"] .breath-halo {
+  transform: scale(1.13);
+}
+
+body.is-breathing[data-breath="hold"] .breath-halo {
+  transform: scale(1.13);
+}
+
+body.is-breathing[data-breath="exhale"] .breath-halo {
+  transform: scale(0.92);
+}
+
+body.is-breathing .timer-mode-label {
+  color: var(--accent);
+}
+
+/* Focus Completion Micro-Celebration */
+.celebration-burst {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  overflow: visible;
+}
+
+.burst-particle {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--p-color, var(--accent));
+  opacity: 0;
+  animation: burstOut 850ms var(--ease-out) forwards;
+}
+
+@keyframes burstOut {
+  0% {
+    opacity: 0.95;
+    transform: translate(-50%, -50%) scale(0.6);
+  }
+  70% {
+    opacity: 0.9;
+  }
+  100% {
+    opacity: 0;
+    transform: translate(calc(-50% + var(--tx)), calc(-50% + var(--ty))) scale(0.2);
+  }
+}
+
+.stats-pill.is-celebrating {
+  animation: statsPop 550ms var(--ease-out);
+  border-color: var(--accent);
+}
+
+@keyframes statsPop {
+  0%, 100% { transform: scale(1); }
+  45% { transform: scale(1.1); }
+}
+
 .timer-ring {
   position: absolute;
   inset: 0;
@@ -588,6 +665,177 @@ body.is-running .timer-ring-progress {
 
 .hint-dot {
   opacity: 0.5;
+}
+
+/* Break Reward Panel (Harvest + Restorative Tip + Guided Breathing) */
+.break-reward-panel {
+  width: 100%;
+  margin-top: 1.25rem;
+  padding: 0.95rem 1rem;
+  border-radius: var(--radius-md);
+  background: rgba(14, 34, 27, 0.72);
+  border: 1px solid color-mix(in srgb, var(--accent) 26%, var(--border-subtle));
+  display: flex;
+  flex-direction: column;
+  gap: 0.85rem;
+  animation: fadeInPage 260ms var(--ease-out) both;
+}
+
+.harvest-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding-bottom: 0.75rem;
+  border-bottom: 1px solid var(--border-subtle);
+}
+
+.harvest-info {
+  display: flex;
+  flex-direction: column;
+  gap: 0.1rem;
+  min-width: 0;
+}
+
+.harvest-title {
+  font-size: 0.7rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--text-muted);
+}
+
+.harvest-summary {
+  font-size: 0.84rem;
+  font-weight: 600;
+  color: var(--text-primary);
+}
+
+.harvest-basket {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 0.3rem;
+  flex-shrink: 0;
+}
+
+.tomato-badge {
+  width: 22px;
+  height: 22px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.tomato-badge.is-new {
+  animation: tomatoPop 480ms var(--ease-out) both;
+}
+
+@keyframes tomatoPop {
+  0% { transform: scale(0.2) rotate(-18deg); opacity: 0; }
+  65% { transform: scale(1.22) rotate(6deg); opacity: 1; }
+  100% { transform: scale(1) rotate(0deg); opacity: 1; }
+}
+
+.tomato-overflow {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 0.72rem;
+  font-weight: 700;
+  padding: 0.1rem 0.4rem;
+  border-radius: var(--radius-pill);
+  background: var(--bg-surface-elevated);
+  color: var(--text-secondary);
+}
+
+.break-tip-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+}
+
+.break-tip-content {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: flex-start;
+  gap: 0.4rem;
+}
+
+.break-tip-text {
+  font-size: 0.82rem;
+  line-height: 1.42;
+  color: var(--text-secondary);
+}
+
+.tip-refresh-btn {
+  width: 26px;
+  height: 26px;
+  border-radius: var(--radius-sm);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--text-muted);
+  flex-shrink: 0;
+  transition: color var(--transition-fast), background-color var(--transition-fast), transform var(--transition-fast);
+}
+
+.tip-refresh-btn:hover {
+  color: var(--text-primary);
+  background: rgba(255, 248, 225, 0.08);
+}
+
+.tip-refresh-btn:active {
+  transform: rotate(90deg);
+}
+
+.breath-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  height: 34px;
+  padding: 0 0.8rem;
+  border-radius: var(--radius-pill);
+  background: var(--accent-soft);
+  border: 1px solid color-mix(in srgb, var(--accent) 42%, transparent);
+  color: var(--text-primary);
+  font-size: 0.78rem;
+  font-weight: 700;
+  white-space: nowrap;
+  flex-shrink: 0;
+  transition: background-color var(--transition-fast), color var(--transition-fast), transform var(--transition-fast);
+}
+
+.breath-btn:hover {
+  background: var(--accent);
+  color: var(--accent-contrast);
+}
+
+.breath-btn.is-active {
+  background: var(--accent);
+  color: var(--accent-contrast);
+  box-shadow: 0 0 14px var(--accent-glow);
+}
+
+@media (max-width: 520px) {
+  .harvest-row {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+
+  .harvest-basket {
+    justify-content: flex-start;
+  }
+
+  .break-tip-row {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .breath-btn {
+    justify-content: center;
+  }
 }
 
 /* ==========================================================================

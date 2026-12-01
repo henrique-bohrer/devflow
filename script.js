@@ -24,6 +24,7 @@ const DEFAULT_SETTINGS = {
   ...PRESETS.default,
   autoStart: true,
   sounds: true,
+  autoPlayRadio: true,
   duckVolume: true,
 };
 
@@ -50,6 +51,8 @@ const ICONS = {
   check: `<svg class="icon icon-xs" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12" /></svg>`,
   target: `<svg class="icon icon-xs" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9" /><circle cx="12" cy="12" r="4" /><circle cx="12" cy="12" r="1" fill="currentColor" /></svg>`,
   trash: `<svg class="icon icon-xs" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6" /><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6" /><path d="M10 11v6" /><path d="M14 11v6" /><path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2" /></svg>`,
+  tomato: `<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><circle cx="12" cy="13.5" r="7.5" fill="#e0432b"/><ellipse cx="9.2" cy="11.2" rx="1.6" ry="2.2" transform="rotate(-24 9.2 11.2)" fill="#fff8e1" opacity="0.35"/><path d="M12 6.5c0-1.6.9-2.8 2-3.3M12 6.8c-1.8-.9-3.6-.7-4.5.3 1.4.8 3 .9 4.5.2 1.5.7 3.1.6 4.5-.2-.9-1-2.7-1.2-4.5-.3z" stroke="#34c98e" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" fill="#34c98e"/></svg>`,
+  sprout: `<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="#709082" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20v-8"/><path d="M12 12c0-3.5 2.5-6 6-6 0 3.5-2.5 6-6 6Z"/><path d="M12 14c0-3-2-5-5-5 0 3 2 5 5 5Z"/></svg>`,
 };
 
 // ============================================================================
@@ -58,6 +61,7 @@ const ICONS = {
 
 const dom = {
   body: document.body,
+  dailyStatsPill: document.getElementById('daily-stats-pill'),
   dailyCyclesValue: document.getElementById('daily-cycles-value'),
   dailyMinutesValue: document.getElementById('daily-minutes-value'),
   langToggleBtn: document.getElementById('lang-toggle-btn'),
@@ -75,6 +79,16 @@ const dom = {
   toggleTimerLabel: document.getElementById('toggle-timer-label'),
   resetTimerBtn: document.getElementById('reset-timer-btn'),
   skipTimerBtn: document.getElementById('skip-timer-btn'),
+  celebrationBurst: document.getElementById('celebration-burst'),
+
+  // Break Rewards
+  breakRewardPanel: document.getElementById('break-reward-panel'),
+  harvestSummary: document.getElementById('harvest-summary'),
+  harvestBasket: document.getElementById('harvest-basket'),
+  breakTipText: document.getElementById('break-tip-text'),
+  nextTipBtn: document.getElementById('next-tip-btn'),
+  breathToggleBtn: document.getElementById('breath-toggle-btn'),
+  breathToggleLabel: document.getElementById('breath-toggle-label'),
 
   // Active Focus Task Banner
   activeTaskBanner: document.getElementById('active-task-banner'),
@@ -115,6 +129,7 @@ const dom = {
   settingCycles: document.getElementById('setting-cycles'),
   settingAutoStart: document.getElementById('setting-auto-start'),
   settingSounds: document.getElementById('setting-sounds'),
+  settingAutoPlayRadio: document.getElementById('setting-auto-play-radio'),
   settingDuckVolume: document.getElementById('setting-duck-volume'),
   resetSettingsBtn: document.getElementById('reset-settings-btn'),
 
@@ -150,7 +165,15 @@ const state = {
   userVolume: loadVolume(),
   isMuted: false,
   radioStatus: 'ready', // 'ready' | 'loading' | 'playing' | 'paused' | 'error'
+  radioManuallyPaused: false,
   volumeFadeFrame: null,
+
+  // Break rewards & guided breathing
+  breakTipIndex: 0,
+  justHarvested: false,
+  isBreathing: false,
+  breathPhaseIndex: 0,
+  breathIntervalId: null,
 
   // Toast
   toastTimeout: null,
@@ -186,6 +209,7 @@ function loadSettings() {
       cyclesBeforeLongBreak: clampNumber(parsed.cyclesBeforeLongBreak, 1, 8, DEFAULT_SETTINGS.cyclesBeforeLongBreak),
       autoStart: parsed.autoStart !== false,
       sounds: parsed.sounds !== false,
+      autoPlayRadio: parsed.autoPlayRadio !== false,
       duckVolume: parsed.duckVolume !== false,
     };
   } catch {
@@ -310,6 +334,12 @@ function playAlertSound(audioEl) {
   audioEl.play().catch(() => {});
 }
 
+function stopTickSound() {
+  if (!dom.tickSound) return;
+  dom.tickSound.pause();
+  dom.tickSound.currentTime = 0;
+}
+
 // ============================================================================
 // Internationalization (PT / EN)
 // ============================================================================
@@ -342,6 +372,7 @@ function applyTranslations() {
   updateTimerButtonUI();
   updateRadioStatusUI();
   updateVolumeIconUI();
+  renderBreakRewardPanel();
   renderTasks();
   updateDocumentTitle();
 }
@@ -437,8 +468,13 @@ function updateModeUI() {
     shortBreak: 'status_short_break',
     longBreak: 'status_long_break',
   }[state.mode];
-  dom.modeStatusLabel.textContent = t(state.lang, statusKey);
+  if (!state.isBreathing) {
+    dom.modeStatusLabel.textContent = t(state.lang, statusKey);
+  } else {
+    updateBreathingLabel();
+  }
   renderCycleDots();
+  renderBreakRewardPanel();
 }
 
 function updateTimerButtonUI() {
@@ -462,6 +498,13 @@ function updateTimerDisplay() {
 
 function setMode(mode, { autoStart = false } = {}) {
   stopTimerInterval();
+  stopTickSound();
+  if (mode === 'focus') {
+    stopBreathingGuide();
+    state.justHarvested = false;
+  } else {
+    rotateBreakTip();
+  }
   state.mode = mode;
   state.isRunning = false;
   state.hasStarted = false;
@@ -476,7 +519,7 @@ function setMode(mode, { autoStart = false } = {}) {
   applyRadioModeVolume();
 
   if (autoStart) {
-    startTimer();
+    startTimer({ fromAutoStart: true });
   }
 }
 
@@ -487,10 +530,20 @@ function stopTimerInterval() {
   }
 }
 
-function startTimer() {
+function startTimer({ fromAutoStart = false } = {}) {
   if (state.isRunning) return;
   unlockAlertSounds();
   maybeRequestNotifications();
+
+  if (
+    !fromAutoStart &&
+    state.settings.autoPlayRadio &&
+    !state.radioManuallyPaused &&
+    state.radioStatus !== 'playing' &&
+    state.radioStatus !== 'loading'
+  ) {
+    playCurrentStation();
+  }
 
   state.isRunning = true;
   state.hasStarted = true;
@@ -509,6 +562,7 @@ function pauseTimer() {
   state.isRunning = false;
   state.endTimestamp = null;
   stopTimerInterval();
+  stopTickSound();
   updateTimerDisplay();
   updateTimerButtonUI();
 }
@@ -523,6 +577,7 @@ function toggleTimer() {
 
 function resetTimer() {
   stopTimerInterval();
+  stopTickSound();
   state.isRunning = false;
   state.hasStarted = false;
   state.warningPlayed = false;
@@ -554,6 +609,7 @@ function tickTimer() {
 
 function handleStageComplete() {
   stopTimerInterval();
+  stopTickSound();
   state.isRunning = false;
   state.endTimestamp = null;
 
@@ -561,8 +617,11 @@ function handleStageComplete() {
     state.cycleProgress += 1;
     state.stats.cycles += 1;
     state.stats.focusMinutes += state.settings.focus;
+    state.justHarvested = true;
     saveTodayStats();
     renderDailyStats();
+    triggerCelebrationBurst();
+    showToast(t(state.lang, 'toast_tomato_harvested'));
 
     playAlertSound(dom.alarmSound);
     sendDesktopNotification(
@@ -579,7 +638,7 @@ function handleStageComplete() {
     if (state.mode === 'longBreak') {
       state.cycleProgress = 0;
     }
-    playAlertSound(dom.tickSound);
+    playAlertSound(dom.alarmSound);
     sendDesktopNotification(
       t(state.lang, 'notif_break_done_title'),
       t(state.lang, 'notif_break_done_body')
@@ -598,6 +657,152 @@ function skipStage() {
       state.cycleProgress = 0;
     }
     setMode('focus');
+  }
+}
+
+// ============================================================================
+// Break Rewards: Micro-Celebration, Tomato Harvest & Guided Breathing (4-4-4)
+// ============================================================================
+
+const BREATH_PHASES = ['inhale', 'hold', 'exhale'];
+
+function triggerCelebrationBurst() {
+  if (!dom.celebrationBurst) return;
+  dom.celebrationBurst.innerHTML = '';
+
+  const colors = ['#e0432b', '#34c98e', '#fff8e1', '#f09a24'];
+  const count = 14;
+  for (let i = 0; i < count; i += 1) {
+    const angle = (Math.PI * 2 * i) / count + (Math.random() - 0.5) * 0.25;
+    const distance = 118 + Math.random() * 44;
+    const tx = `${Math.round(Math.cos(angle) * distance)}px`;
+    const ty = `${Math.round(Math.sin(angle) * distance)}px`;
+
+    const dot = document.createElement('span');
+    dot.className = 'burst-particle';
+    dot.style.setProperty('--tx', tx);
+    dot.style.setProperty('--ty', ty);
+    dot.style.setProperty('--p-color', colors[i % colors.length]);
+    dom.celebrationBurst.appendChild(dot);
+  }
+
+  dom.dailyStatsPill?.classList.remove('is-celebrating');
+  void dom.dailyStatsPill?.offsetWidth;
+  dom.dailyStatsPill?.classList.add('is-celebrating');
+
+  setTimeout(() => {
+    if (dom.celebrationBurst) dom.celebrationBurst.innerHTML = '';
+  }, 950);
+}
+
+function getBreakTips() {
+  const tips = t(state.lang, 'break_tips');
+  return Array.isArray(tips) ? tips : [];
+}
+
+function rotateBreakTip() {
+  const tips = getBreakTips();
+  if (tips.length === 0) return;
+  state.breakTipIndex = (state.breakTipIndex + 1) % tips.length;
+  if (dom.breakTipText) {
+    dom.breakTipText.textContent = tips[state.breakTipIndex];
+  }
+}
+
+function renderBreakRewardPanel() {
+  if (!dom.breakRewardPanel) return;
+  const isBreak = state.mode !== 'focus';
+  dom.breakRewardPanel.hidden = !isBreak;
+  if (!isBreak) return;
+
+  const count = state.stats.cycles;
+  if (count === 0) {
+    dom.harvestSummary.textContent = t(state.lang, 'harvest_empty');
+  } else if (count === 1) {
+    dom.harvestSummary.textContent = t(state.lang, 'harvest_one');
+  } else {
+    dom.harvestSummary.textContent = t(state.lang, 'harvest_many').replace('{count}', String(count));
+  }
+
+  dom.harvestBasket.innerHTML = '';
+  if (count === 0) {
+    const sprout = document.createElement('span');
+    sprout.className = 'tomato-badge';
+    sprout.innerHTML = ICONS.sprout;
+    dom.harvestBasket.appendChild(sprout);
+  } else {
+    const visible = Math.min(count, 8);
+    for (let i = 0; i < visible; i += 1) {
+      const badge = document.createElement('span');
+      badge.className = 'tomato-badge';
+      if (state.justHarvested && i === visible - 1) {
+        badge.classList.add('is-new');
+      }
+      badge.innerHTML = ICONS.tomato;
+      dom.harvestBasket.appendChild(badge);
+    }
+    if (count > 8) {
+      const extra = document.createElement('span');
+      extra.className = 'tomato-overflow';
+      extra.textContent = `+${count - 8}`;
+      dom.harvestBasket.appendChild(extra);
+    }
+  }
+
+  const tips = getBreakTips();
+  if (tips.length > 0) {
+    dom.breakTipText.textContent = tips[state.breakTipIndex % tips.length];
+  }
+
+  dom.breathToggleBtn.classList.toggle('is-active', state.isBreathing);
+  dom.breathToggleLabel.textContent = t(state.lang, state.isBreathing ? 'breath_stop' : 'breath_start');
+}
+
+function updateBreathingLabel() {
+  const phase = BREATH_PHASES[state.breathPhaseIndex];
+  dom.body.dataset.breath = phase;
+  dom.modeStatusLabel.textContent = t(state.lang, `breath_${phase}`);
+}
+
+function startBreathingGuide() {
+  if (state.mode === 'focus' || state.isBreathing) return;
+  state.isBreathing = true;
+  state.breathPhaseIndex = 0;
+  dom.body.classList.add('is-breathing');
+  updateBreathingLabel();
+  renderBreakRewardPanel();
+
+  state.breathIntervalId = setInterval(() => {
+    state.breathPhaseIndex = (state.breathPhaseIndex + 1) % BREATH_PHASES.length;
+    updateBreathingLabel();
+  }, 4000);
+}
+
+function stopBreathingGuide() {
+  if (state.breathIntervalId) {
+    clearInterval(state.breathIntervalId);
+    state.breathIntervalId = null;
+  }
+  state.isBreathing = false;
+  delete dom.body.dataset.breath;
+  dom.body.classList.remove('is-breathing');
+
+  const statusKey = {
+    focus: 'status_focus',
+    shortBreak: 'status_short_break',
+    longBreak: 'status_long_break',
+  }[state.mode];
+  if (dom.modeStatusLabel) {
+    dom.modeStatusLabel.textContent = t(state.lang, statusKey);
+  }
+  renderBreakRewardPanel();
+}
+
+function toggleBreathingGuide() {
+  if (state.isBreathing) {
+    stopBreathingGuide();
+  } else {
+    startBreathingGuide();
   }
 }
 
@@ -909,8 +1114,10 @@ function toggleRadio() {
     dom.radioAudio.removeAttribute('src');
     dom.radioAudio.load();
     state.radioStatus = 'paused';
+    state.radioManuallyPaused = true;
     updateRadioStatusUI();
   } else {
+    state.radioManuallyPaused = false;
     playCurrentStation();
   }
 }
@@ -963,6 +1170,7 @@ function populateSettingsForm(settingsObj) {
   dom.settingCycles.value = String(settingsObj.cyclesBeforeLongBreak);
   dom.settingAutoStart.checked = settingsObj.autoStart;
   dom.settingSounds.checked = settingsObj.sounds;
+  dom.settingAutoPlayRadio.checked = settingsObj.autoPlayRadio;
   dom.settingDuckVolume.checked = settingsObj.duckVolume;
   syncPresetChipHighlight();
 }
@@ -988,6 +1196,7 @@ function handleSaveSettings(event) {
     cyclesBeforeLongBreak: clampNumber(dom.settingCycles.value, 1, 8, DEFAULT_SETTINGS.cyclesBeforeLongBreak),
     autoStart: dom.settingAutoStart.checked,
     sounds: dom.settingSounds.checked,
+    autoPlayRadio: dom.settingAutoPlayRadio.checked,
     duckVolume: dom.settingDuckVolume.checked,
   };
 
@@ -1025,6 +1234,10 @@ function bindEvents() {
   dom.toggleTimerBtn.addEventListener('click', toggleTimer);
   dom.resetTimerBtn.addEventListener('click', resetTimer);
   dom.skipTimerBtn.addEventListener('click', skipStage);
+
+  // Break Rewards
+  dom.nextTipBtn.addEventListener('click', rotateBreakTip);
+  dom.breathToggleBtn.addEventListener('click', toggleBreathingGuide);
 
   // Active task banner check
   dom.completeActiveTaskBtn.addEventListener('click', () => {

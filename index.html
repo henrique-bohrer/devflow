@@ -74,6 +74,8 @@
 
         <!-- Circular Progress Timer -->
         <div class="timer-ring-wrapper">
+          <div class="breath-halo" aria-hidden="true"></div>
+          <div id="celebration-burst" class="celebration-burst" aria-hidden="true"></div>
           <svg class="timer-ring" viewBox="0 0 260 260" aria-hidden="true">
             <circle class="timer-ring-track" cx="130" cy="130" r="118" />
             <circle id="timer-progress-circle" class="timer-ring-progress" cx="130" cy="130" r="118" />
@@ -117,6 +119,40 @@
           <span class="hint-dot">·</span>
           <kbd>R</kbd> <span data-i18n="shortcut_reset">resetar</span>
         </p>
+
+        <!-- Break Reward Panel (Visible during Short & Long Breaks) -->
+        <div id="break-reward-panel" class="break-reward-panel" hidden>
+          <div class="harvest-row">
+            <div class="harvest-info">
+              <span class="harvest-title" data-i18n="harvest_title">Colheita de hoje</span>
+              <span id="harvest-summary" class="harvest-summary"></span>
+            </div>
+            <div id="harvest-basket" class="harvest-basket" aria-hidden="true"></div>
+          </div>
+
+          <div class="break-tip-row">
+            <div class="break-tip-content">
+              <span id="break-tip-text" class="break-tip-text"></span>
+              <button type="button" id="next-tip-btn" class="tip-refresh-btn" title="Outra dica" data-i18n-title="next_tip" aria-label="Outra dica" data-i18n-aria="next_tip">
+                <svg class="icon icon-xs" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M21 12a9 9 0 0 0-9-9 9.75 9.75 0 0 0-6.74 2.74L3 8" />
+                  <path d="M3 3v5h5" />
+                  <path d="M3 12a9 9 0 0 0 9 9 9.75 9.75 0 0 0 6.74-2.74L21 16" />
+                  <path d="M16 16h5v5" />
+                </svg>
+              </button>
+            </div>
+
+            <button type="button" id="breath-toggle-btn" class="breath-btn">
+              <svg class="icon icon-xs" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M17.7 7.7a2.5 2.5 0 1 1 1.8 4.3H2" />
+                <path d="M9.6 4.6A2 2 0 1 1 11 8H2" />
+                <path d="M12.6 19.4A2 2 0 1 0 14 16H2" />
+              </svg>
+              <span id="breath-toggle-label" data-i18n="breath_start">Respirar</span>
+            </button>
+          </div>
+        </div>
       </section>
 
       <!-- TASKS CARD -->
@@ -278,6 +314,11 @@
             <label class="toggle-row">
               <span data-i18n="pref_sounds">Sons de notificação e pré-aviso (10s)</span>
               <input type="checkbox" id="setting-sounds" class="switch-input">
+              <span class="switch-track" aria-hidden="true"></span>
+            </label>
+            <label class="toggle-row">
+              <span data-i18n="pref_auto_play_radio">Tocar rádio ao iniciar o timer</span>
+              <input type="checkbox" id="setting-auto-play-radio" class="switch-input">
               <span class="switch-track" aria-hidden="true"></span>
             </label>
             <label class="toggle-row">

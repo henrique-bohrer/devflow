@@ -65,6 +65,7 @@ export const translations = {
     preferences: 'Preferências',
     pref_auto_start: 'Iniciar próxima etapa automaticamente',
     pref_sounds: 'Sons de notificação e pré-aviso (10s)',
+    pref_auto_play_radio: 'Tocar rádio ao iniciar o timer',
     pref_duck_volume: 'Suavizar volume da rádio nas pausas',
     restore_defaults: 'Restaurar padrão',
     save: 'Salvar',
@@ -76,6 +77,27 @@ export const translations = {
     notif_focus_done_body: 'Ótimo trabalho. Hora de fazer uma pausa.',
     notif_break_done_title: 'Pausa encerrada!',
     notif_break_done_body: 'Pronto para o próximo bloco de foco?',
+
+    // Break Rewards & Guided Breathing
+    harvest_title: 'Colheita de hoje',
+    harvest_empty: 'Complete um foco para colher seu primeiro tomate',
+    harvest_one: '1 tomate colhido',
+    harvest_many: '{count} tomates colhidos',
+    toast_tomato_harvested: '+1 tomate colhido! Aproveite a pausa.',
+    next_tip: 'Outra dica',
+    breath_start: 'Respirar 4-4-4',
+    breath_stop: 'Parar respiração',
+    breath_inhale: 'Inspire...',
+    breath_hold: 'Segure...',
+    breath_exhale: 'Expire...',
+    break_tips: [
+      'Regra 20-20-20: olhe para algo a 6m de distância por 20 segundos.',
+      'Aproveite para beber um copo d’água e hidratar o cérebro.',
+      'Solte os ombros, gire o pescoço devagar e alongue os punhos.',
+      'Levante por um minuto e caminhe um pouco longe da tela.',
+      'Feche os olhos por alguns segundos e relaxe a mandíbula.',
+      'Abra os braços, estique as costas e faça uma respiração profunda.',
+    ],
   },
   en: {
     // Header & Stats
@@ -143,6 +165,7 @@ export const translations = {
     preferences: 'Preferences',
     pref_auto_start: 'Auto-start next stage',
     pref_sounds: 'Alert sounds & 10s warning',
+    pref_auto_play_radio: 'Auto-play radio on timer start',
     pref_duck_volume: 'Lower radio volume during breaks',
     restore_defaults: 'Restore defaults',
     save: 'Save',
@@ -154,6 +177,27 @@ export const translations = {
     notif_focus_done_body: 'Great work. Time to take a break.',
     notif_break_done_title: 'Break finished!',
     notif_break_done_body: 'Ready for the next focus session?',
+
+    // Break Rewards & Guided Breathing
+    harvest_title: "Today's harvest",
+    harvest_empty: 'Complete a focus block to harvest your first tomato',
+    harvest_one: '1 tomato harvested',
+    harvest_many: '{count} tomatoes harvested',
+    toast_tomato_harvested: '+1 tomato harvested! Enjoy your break.',
+    next_tip: 'Another tip',
+    breath_start: 'Breathe 4-4-4',
+    breath_stop: 'Stop breathing',
+    breath_inhale: 'Inhale...',
+    breath_hold: 'Hold...',
+    breath_exhale: 'Exhale...',
+    break_tips: [
+      '20-20-20 rule: look at something 20 ft away for 20 seconds.',
+      'Grab a glass of water and recharge your focus.',
+      'Drop your shoulders, roll your neck gently, and stretch your wrists.',
+      'Stand up for a minute and walk a few steps away from the screen.',
+      'Close your eyes for a few seconds and unclench your jaw.',
+      'Stretch your back and take one slow, deep breath.',
+    ],
   },
 };
 
